@@ -11,6 +11,7 @@ This is useful for easy pasting into GPT and querying them.
 - **Copy Single File**: Right-click a file in the Explorer panel and choose "Copy Content of Selected Files" to copy its contents to the clipboard.
 - **Copy Multiple Files**: Select multiple files (Ctrl+click), right-click on one, and select "Copy Content of Selected Files" to copy their contents. When multiple files are selected, a file structure tree is automatically included at the top.
 - **Copy Directory Contents**: Right-click on a directory and choose "Copy Content of Selected Files" to copy the contents of all files within, including subdirectories. Hidden files and common build directories (node_modules, out, dist, build) are automatically excluded.
+- **Document Extraction**: PDF, Office (DOCX / XLSX / PPTX), and HWP / HWPX files are automatically extracted to Markdown and included in the copy — previously these binary documents were skipped. The extracted Markdown keeps headings, tables, and lists, so it pastes into GPT with its structure intact.
 
 ## Usage
 
@@ -137,7 +138,8 @@ The extension intelligently detects and processes text-based files:
 - **Data Formats**: JSON, YAML, XML, GraphQL
 - **Documentation**: Markdown, Plain Text
 - **Scripts**: Shell scripts, SQL, Dockerfile
-- **Binary Detection**: Automatically skips binary files using smart content analysis
+- **Documents (extracted to Markdown)**: PDF, Word (DOCX), Excel (XLSX), PowerPoint (PPTX), HWP, HWPX
+- **Binary Detection**: Automatically skips other binary files using smart content analysis
 
 ## Installation
 

@@ -2,13 +2,18 @@ import * as vscode from "vscode";
 import * as fs from "fs";
 import * as path from "path";
 import { getFileFormat } from "./languageExtensions";
+import { isDocumentFile, extractDocument } from "./documentExtractors";
 
-const MAX_FILE_SIZE = 3 * 1024 * 1024; // 3 MB
+const MAX_FILE_SIZE = 3 * 1024 * 1024; // 3 MB (텍스트 파일)
+const MAX_DOCUMENT_SIZE = 20 * 1024 * 1024; // 20 MB (PDF/Office/HWP 문서, 원본 바이트 기준)
 
 interface FileProcessingResult {
   content: string;
   relativePath: string;
   language: string;
+  // 'text': 코드/텍스트 파일 → 코드펜스로 감쌈
+  // 'document': 추출된 markdown → 펜스 없이 그대로 삽입
+  kind: "text" | "document";
 }
 
 interface FileTreeNode {
@@ -32,32 +37,44 @@ async function getSelectedFiles(): Promise<vscode.Uri[]> {
   throw new Error("No files selected or open in editor");
 }
 
-function canProcessFile(filePath: string): boolean {
-  try {
-    const fileStats = fs.statSync(filePath);
-    if (fileStats.size > MAX_FILE_SIZE) {
-      vscode.window.showWarningMessage(`Skipped large file: ${filePath}`);
-      return false;
-    }
-
-    return getFileFormat(filePath) !== null;
-  } catch (error) {
-    console.error(`Error processing file ${filePath}:`, error);
+function checkFileSize(filePath: string, limit: number): boolean {
+  const fileStats = fs.statSync(filePath);
+  if (fileStats.size > limit) {
+    vscode.window.showWarningMessage(`Skipped large file: ${filePath}`);
     return false;
   }
+  return true;
 }
 
-function processFile(filePath: string, basePath: string): FileProcessingResult | null {
-  if (!canProcessFile(filePath)) {
-    return null;
+async function processFile(filePath: string, basePath: string): Promise<FileProcessingResult | null> {
+  const relativePath = path.relative(basePath, filePath);
+
+  // 1. 문서 형식(PDF/Office/HWP) → WASM 으로 markdown 추출
+  if (isDocumentFile(filePath)) {
+    try {
+      if (!checkFileSize(filePath, MAX_DOCUMENT_SIZE)) {
+        return null;
+      }
+      const content = await extractDocument(filePath);
+      return { content, relativePath, language: "markdown", kind: "document" };
+    } catch (error) {
+      console.error(`Error extracting document ${filePath}:`, error);
+      vscode.window.showWarningMessage(`Failed to extract document: ${filePath}`);
+      return null;
+    }
   }
 
+  // 2. 텍스트/코드 파일 → UTF-8 로 읽어 코드펜스로 감쌈
   try {
-    const content = fs.readFileSync(filePath, "utf8");
-    const relativePath = path.relative(basePath, filePath);
+    if (!checkFileSize(filePath, MAX_FILE_SIZE)) {
+      return null;
+    }
     const format = getFileFormat(filePath);
-    
-    return { content, relativePath, language: format! };
+    if (format === null) {
+      return null;
+    }
+    const content = fs.readFileSync(filePath, "utf8");
+    return { content, relativePath, language: format, kind: "text" };
   } catch (error) {
     console.error(`Error reading file ${filePath}:`, error);
     return null;
@@ -65,6 +82,10 @@ function processFile(filePath: string, basePath: string): FileProcessingResult |
 }
 
 function formatContent(result: FileProcessingResult): string {
+  // 추출된 문서는 이미 markdown 이므로 펜스 없이 그대로 삽입한다.
+  if (result.kind === "document") {
+    return `### \`${result.relativePath}\`\n\n${result.content}\n\n`;
+  }
   const codeBlock = result.language === 'markdown' ? '``````' : '```';
   return `### \`${result.relativePath}\`\n\n${codeBlock}${result.language}\n${result.content}\n${codeBlock}\n\n`;
 }
@@ -190,15 +211,15 @@ async function processFileOrDirectory(uri: vscode.Uri): Promise<string> {
 
     if (fileStats.isDirectory()) {
       const allFiles = getAllFilesRecursively(uri.fsPath);
-      
+
       for (const filePath of allFiles) {
-        const result = processFile(filePath, basePath);
+        const result = await processFile(filePath, basePath);
         if (result) {
           content += formatContent(result);
         }
       }
     } else {
-      const result = processFile(uri.fsPath, basePath);
+      const result = await processFile(uri.fsPath, basePath);
       if (result) {
         content += formatContent(result);
       }
@@ -236,13 +257,13 @@ export function activate(context: vscode.ExtensionContext) {
             if (fileStats.isDirectory()) {
               const allFiles = getAllFilesRecursively(file.fsPath);
               for (const filePath of allFiles) {
-                const result = processFile(filePath, basePath);
+                const result = await processFile(filePath, basePath);
                 if (result) {
                   allProcessedFiles.push(result);
                 }
               }
             } else {
-              const result = processFile(file.fsPath, basePath);
+              const result = await processFile(file.fsPath, basePath);
               if (result) {
                 allProcessedFiles.push(result);
               }
