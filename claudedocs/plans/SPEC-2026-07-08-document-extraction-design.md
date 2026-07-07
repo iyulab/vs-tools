@@ -1,8 +1,13 @@
 # SPEC: copy-text-selected-files 문서 추출 통합 (PDF/Office/HWP)
 
 작성일: 2026-07-08
-대상 확장: `copy-text-selected-files` (v1.2.2 → 다음 마이너)
+대상 확장: `copy-text-selected-files` (v1.2.2 → **v1.3.0**)
 연관 문서: `REVIEW-doc-extraction-unpdf-undoc-unhwp.md` (타당성·소비성 분석)
+
+> **상태: 구현 완료 (2026-07-08, branch `feat/document-extraction`)**
+> - 신규: `src/documentExtractors.ts`, `webpack.config.js`, `src/verify/extract-check.ts`, `test-files/`(6종 fixture)
+> - 수정: `src/extension.ts`(async processFile + 문서 분기), `package.json`(webpack 빌드·deps·v1.3.0), `.vscodeignore`, `README.md`, `CHANGELOG.md`
+> - 검증(모두 통과): tsc 컴파일 · 실추출 6/6(system Node) · webpack 번들(3 wasm 청크) · **번들 런타임 추출 6/6** · lint · vsix 2.12MB(clean) · **실제 VS Code 1.127 Electron 호스트 확장 로드·테스트 통과**
 
 ## 1. 목표
 

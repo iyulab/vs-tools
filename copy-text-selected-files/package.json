@@ -8,7 +8,7 @@
     "url": "https://github.com/iyulab/vs-tools"
   },
   "icon": "logo_128.png",
-  "version": "1.2.2",
+  "version": "1.3.0",
   "engines": {
     "vscode": "^1.96.0"
   },
@@ -28,7 +28,7 @@
   "activationEvents": [
     "onCommand:copy-text-selected-files.copyFilesContent"
   ],
-  "main": "./out/extension.js",
+  "main": "./dist/extension.js",
   "contributes": {
     "menus": {
       "explorer/context": [
@@ -54,12 +54,15 @@
     ]
   },
   "scripts": {
-    "vscode:prepublish": "npm run compile",
-    "compile": "tsc -p ./",
-    "watch": "tsc -watch -p ./",
-    "pretest": "npm run compile && npm run lint",
+    "vscode:prepublish": "webpack --mode production",
+    "compile": "webpack",
+    "watch": "webpack --watch",
+    "compile-tests": "tsc -p ./",
+    "watch-tests": "tsc -watch -p ./",
+    "pretest": "npm run compile-tests && npm run lint",
     "lint": "eslint src --ext ts",
     "test": "vscode-test",
+    "verify-extract": "npm run compile-tests && node ./out/verify/extract-check.js",
     "publish": "vsce publish"
   },
   "devDependencies": {
@@ -72,9 +75,15 @@
     "@vscode/test-cli": "^0.0.12",
     "@vscode/test-electron": "^2.5.2",
     "eslint": "^9.39.0",
-    "typescript": "^5.9.3"
+    "ts-loader": "^9.6.2",
+    "typescript": "^5.9.3",
+    "webpack": "^5.108.4",
+    "webpack-cli": "^7.2.1"
   },
   "dependencies": {
+    "@iyulab/undoc": "^0.5.3",
+    "@iyulab/unhwp": "^0.5.3",
+    "@iyulab/unpdf": "^0.7.1",
     "mime-types": "^3.0.2"
   }
 }
