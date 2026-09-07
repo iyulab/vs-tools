@@ -1,7 +1,7 @@
 # HANDOFF
 > History: [HISTORY.md](HISTORY.md)
 
-**Updated**: 2026-09-07 (2차 — 코드 감사) · **Root**: `claudedocs/`
+**Updated**: 2026-09-07 (3차 — 감사 결정 반영) · **Root**: `claudedocs/`
 
 ## In flight
 
@@ -10,11 +10,11 @@
 - 막힌 지점: `ovsx create-namespace iyulab`이 `JyuLab`과 유사하다는 이유로 거부됨.
   이의제기 이슈 [EclipseFdn/open-vsx.org#13066](https://github.com/EclipseFdn/open-vsx.org/issues/13066)
   등록 완료(2026-09-07) → **Eclipse 관리자 응답 대기 중.**
-- ⚠ **소스가 산출물보다 앞섰다.** 이번 감사로 런타임 결함 8건을 고쳤으므로
-  `copy-text-selected-files-1.4.0.vsix`는 더 이상 **현재 소스**와 같지 않다.
-  다만 그 파일은 여전히 커밋 `13f49b1`(v1.4.0) 소스와 일치하는 **유효한 산출물**이라
-  그대로 게시할 수 있다 — 폐기 대상이 아니다. 무엇을 게시할지는 HD-01 이 정한다.
-  단, 1.4.0 **번호로 재패키징하지는 말 것**(같은 번호에 다른 내용이 된다).
+- **게시할 산출물은 `copy-text-selected-files-1.5.0.vsix`로 확정됐다**(HD-01 결정 (b)).
+  현재 소스로 패키징·검증 완료(16 files, 2.47MB / 버전·license 필드·교정된 LICENSE·
+  WASM 3종·수정분 번들 포함 확인). 낡은 1.4.0.vsix 는 오게시 방지를 위해 삭제했다
+  (필요하면 커밋 `13f49b1` 체크아웃 후 재패키징으로 복원 가능).
+- gitignore 대상이라 커밋되지 않는다 — 없어졌으면 `npm run package` 로 재생성.
 - 경위·근거·후속 절차 전문: [issues/TRIAGE-copy-text-selected-files-20260907-open-vsx-publish.md](issues/TRIAGE-copy-text-selected-files-20260907-open-vsx-publish.md) §4-A·§4-B
 
 ## Next
@@ -34,18 +34,17 @@ Phase 2(검증 강화)는 이번 세션에 **완료**됐다 — `npm test`가 �
 
 ## Waiting on you
 
-### HD-01 무엇을 언제 게시할지 (선택지 3개)
+### HD-01 Marketplace 게시 실행 (결정 완료 — 실행만 남음)
 
-이전 쟁점("1.4.0을 지금 게시할지, Phase 3 뒤로 묶을지")은 그대로 살아 있고, 감사가 선택지를
-하나 더했다. 소스에는 이제 **사용자에게 보이는 결함 수정 8건**이 있다(워크스페이스 밖 파일
-무시, 멀티루트 트리 오류, 심링크 무한 재귀, 인코딩 깨짐, 중복 복사, WASM 누수, Dockerfile
-미인식, Windows 경로 구분자) — 라이선스 메타데이터 정정과는 급이 다르다.
+**v1.5.0을 지금 게시**하기로 결정됐다. 패키징·검증은 끝났고, 남은 것은 사람이 실행할
+명령 하나다(§10 사람 게이트):
 
-- **(a) 지금 1.4.0 게시** — 기존 `.vsix`(커밋 `13f49b1` 소스와 일치)를 그대로 올린다.
-  공개 노출 중인 LICENSE 결함 정정이 즉시 전달된다. 결함 수정 8건은 1.5.0으로 뒤따른다.
-- **(b) 지금 1.5.0 게시** — 버전을 올리고 `npm run package`로 재패키징해 한 번에 전달한다.
-  게시 횟수가 1회로 줄고, 라이선스 정정도 함께 나간다.
-- **(c) Phase 3 뒤 1.5.0** — `engines` 하향까지 묶는다. 그동안 위 8건이 사용자에게 가지 않는다.
+```
+cd copy-text-selected-files
+VSCE_PAT=<token> npx vsce publish --packagePath copy-text-selected-files-1.5.0.vsix
+```
+
+Open VSX 는 네임스페이스 승인 후 **같은 .vsix** 를 올린다(HD-02) — 드리프트 없음.
 
 ### HD-02 Open VSX 네임스페이스 `iyulab` (변동 없음)
 
@@ -54,22 +53,26 @@ Phase 2(검증 강화)는 이번 세션에 **완료**됐다 — `npm test`가 �
   요구할 수 있다 — `iyulab.com` DNS TXT / `@iyulab.com` 도메인 메일 /
   Marketplace 퍼블리셔에 Open VSX 관리자 ID 임시 Reader 초대 중 택1로 준비해 둘 것.
 
-### HD-03 인코딩 감지의 계약 범위 (신규, 감사 D-01)
-
-비-UTF-8 파일을 편집기에 위임해 디코딩하도록 고쳤다. `files.autoGuessEncoding`이 꺼져 있으면
-(VS Code 기본값) CP949 파일은 여전히 깨진다 — 편집기 표시와는 일치한다.
-선행 C# 확장은 설정과 무관하게 항상 감지했다(`UTF.Unknown`). 완전 동등을 원하면
-`jschardet`+`iconv-lite`류를 번들해야 한다(번들 증가 + 편집기 표시와 불일치 가능).
-**어느 쪽을 계약으로 삼을지가 결정 사항이다.**
-
-### HD-04 `Key.snk` 공개 노출 (신규, 감사 D-02)
-
-`CopyTextInSolutionExplorer`의 강한 이름 서명 키가 공개 리포에 커밋돼 있다
-(`SignAssembly=true` / `AssemblyOriginatorKeyFile=Key.snk`). Microsoft 지침상 강한 이름은
-보안 경계가 아니라 identity 이므로 즉시 위험은 아니지만, 누구나 같은 identity 의 어셈블리를
-만들 수 있다. 회수(키 교체·이력 정리)는 되돌릴 수 없어 임의로 진행하지 않았다.
-
 ## Decided this session
+
+- **v1.5.0을 지금 게시**(HD-01). (a) 기존 1.4.0 그대로 게시는 (b)에 지배된다 — (b)가 주는
+  것을 전부 주면서 결함 수정 8건을 더 준다. (c) Phase 3 대기는 **확정된 가치(결함 수정)를
+  미확정 가치(하한 측정)를 위해 보류**하는 순서 역전이고, `engines` 하향은 그 자체로 1.6.0
+  릴리스 사유가 되므로 묶을 이유가 없다. 트레이드오프: 게시 횟수 ↔ 전달 지연 없음.
+  *되돌리려면*: 아직 게시 전이므로 `package.json`·`CHANGELOG.md`를 1.4.0으로 되돌린다.
+- **인코딩은 "편집기 위임"을 계약으로 확정**(HD-03). VS Code 생태계에서 인코딩의 정본은
+  `files.encoding`/`files.autoGuessEncoding`이고, 확장이 독자 감지기를 들면 복사 결과가
+  편집기 표시와 달라져 설명 불가능한 상태가 된다. 감지기 번들(`jschardet`+`iconv-lite`)은
+  같은 문제의 두 번째 구현이라 §3 「얇은 래퍼」에 반한다. 트레이드오프: 기본 설정에서
+  CP949 가 여전히 깨진다(단, **VS Code 로 그 파일을 열어도 동일**하다) ↔ 편집기와 일치.
+  *장기 정본*: VS Code 1.98+ 의 `workspace.decode(content, {encoding})`. Phase 3(하한 낮추기)과
+  방향이 반대라 지금은 못 쓴다 — 상한을 올릴 이유가 생기면 그때 재검토.
+- **`Key.snk`는 서명 자체를 제거하기로 결정, 실행은 Phase 5**(HD-04). 강한 이름은 보안 경계가
+  아니라 identity 이고 MPF 기반 VSPackage 에 필요하지 않다 — 형제 프로젝트 `CopyFolderTree`는
+  애초에 서명하지 않는다(같은 리포 안에서 정책이 갈려 있었다). 서명을 없애면 키가 자산이
+  아니게 되어 유출 자체가 무의미해지므로 이력 재작성은 채택하지 않는다(공개 리포 전체 해시가
+  바뀌는 비용 대비, 이미 공개된 키는 회수 불가라 효과가 부분적). **선행조건**: 이 두 프로젝트는
+  현재 빌드 검증 수단이 없어(MSBuild 미확인) identity 변경의 영향을 확인할 수 없다.
 
 - **F-24를 오판정으로 정정.** `CopyFolderTree`의 `InstallationTarget [17.0, 18.0)`이 VS 2026을
   배제한다고 판정했다가, Microsoft Learn *Extension compatibility model*이 "VS 2026은 하한만
@@ -90,15 +93,15 @@ Phase 2(검증 강화)는 이번 세션에 **완료**됐다 — `npm test`가 �
 
 ## State of play
 
-- **브랜치**: `main` · 커밋 11건, 전부 미push
+- **브랜치**: `main` · 커밋 13건, 전부 미push
 - **lint**: 통과 (ESLint 10 flat config, 오류 0)
 - **build**: 통과 — webpack 5.110.3, WASM 3종 번들 확인
 - **verify-extract**: **6/6 PASS** — 판정이 `length>0`에서 케이스별 `expect`+`minLength`로 강화됨
 - **`npm test`**: **8 passing** — VS Code **1.96.0**(선언한 하한)에서 실행. 스텁이 아니라
   실제 명령(`copyFilesContent`)을 호출해 클립보드 산출물을 검증하고, WASM 3종을 모두 태운다.
   실측 출력: `vscode 1.96.0 · node 20.18.1 · electron 32.2.6`
-- **패키징**: `npx vsce package` 드라이런 성공(16 files, 2.47MB, WASM 3종 포함).
-  리포의 `copy-text-selected-files-1.4.0.vsix`는 v1.4.0 소스와 일치하는 유효한 산출물이다
-  (현재 소스보다 뒤졌을 뿐이다 — HD-01).
+- **패키징**: `copy-text-selected-files-1.5.0.vsix` 생성·검증 완료(16 files, 2.47MB).
+  내부 확인: `version` 1.5.0 · `license` MIT · `activationEvents` 없음 ·
+  LICENSE 에 실제 저작권 줄(플레이스홀더 아님) · WASM 3종 · 수정분 번들 포함.
 - **npm audit**: 잔여 4건 전부 devDependency(`test-cli`→`mocha`). 해소 경로가 다운그레이드뿐이라
   적용하지 않음. 배포 번들에는 포함되지 않는다.

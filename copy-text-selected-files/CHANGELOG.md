@@ -4,7 +4,7 @@ All notable changes to the "copy-text-selected-files" extension will be document
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
-## [Unreleased]
+## [1.5.0]
 
 ### Fixed
 
