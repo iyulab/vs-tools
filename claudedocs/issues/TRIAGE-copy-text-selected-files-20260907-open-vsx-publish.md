@@ -68,7 +68,12 @@ Open VSX와 무관하다. 이 요청은 `copy-text-selected-files` 하나에만 
 
 3. Eclipse Foundation 계정 생성 — **GitHub username과 일치해야 함** — 및 Publisher Agreement 서명.
 4. open-vsx.org에서 액세스 토큰 발급 → `ovsx create-namespace iyulab -p <token>`.
-5. `ovsx publish copy-text-selected-files-1.3.0.vsix -p <token>`.
+5. **선행 항목 반영 후 새 버전으로 패키징해서** 게시한다. 리포에 있는 기존
+   `copy-text-selected-files-1.3.0.vsix`는 §6.1의 플레이스홀더 라이선스를 그대로 담고 있으므로
+   **그 파일을 올리면 안 된다.**
+   버전 상승 → `vsce package` → 같은 .vsix를 `ovsx publish <vsix> -p <token>` +
+   `vsce publish --packagePath <vsix>`. 버전 폭은 라이선스·메타데이터만 고치면 patch,
+   의존성 최신화로 추출 결과가 달라지면 minor(중앙지침 §9).
 6. (선택) 네임스페이스 verified 소유권 청구 — 별도 절차, verified 배지용.
 7. 기여자 회신 게시 (§9 초안).
 
@@ -82,9 +87,11 @@ Open VSX와 무관하다. 이 요청은 `copy-text-selected-files` 하나에만 
 
 ### 6.1 🟠 라이선스 플레이스홀더가 이미 공개 배포됐다
 
-`vsce`는 확장 디렉터리의 `LICENSE*`를 .vsix에 포함한다. 즉 `Copyright (c) [year] [Full name]`은
-2024-03-16 최초 게시부터 **Marketplace 리스팅에 그대로 노출돼 왔다**. Open VSX 배포를 계기로
-발견됐을 뿐, 이 요청과 무관하게 존재하던 결함이다. Bug risk 🟠 High(이미 공개).
+`vsce`는 확장 디렉터리의 `LICENSE*`를 .vsix에 포함한다. **실측 확인**: Marketplace CDN의 1.3.0
+라이선스 에셋(`Microsoft.VisualStudio.Services.Content.License`)을 직접 받아보면 첫 두 줄이
+`MIT License` / `Copyright (c) [year] [Full name]`이다 — 추정이 아니라 **현재 공개 리스팅에
+노출 중인 실제 내용**이다. Open VSX 배포를 계기로 발견됐을 뿐, 이 요청과 무관하게 존재하던
+결함이다. Bug risk 🟠 High(이미 공개).
 
 ### 6.2 CI 부재 — 두 레지스트리 수동 배포는 드리프트가 기본값
 
