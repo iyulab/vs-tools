@@ -112,11 +112,4 @@ export class BinaryDetector {
       }
     }
   }
-
-  /**
-   * 캐시 초기화
-   */
-  static clearCache(): void {
-    this.mimeCache.clear();
-  }
 }

@@ -8,7 +8,7 @@
     "url": "https://github.com/iyulab/vs-tools"
   },
   "icon": "logo_128.png",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "license": "MIT",
   "engines": {
     "vscode": "^1.74.0"
@@ -61,6 +61,7 @@
     "pretest": "npm run compile && npm run compile-tests && npm run lint",
     "lint": "eslint src",
     "test": "vscode-test",
+    "coverage": "vscode-test --label stable --coverage --coverage-reporter text",
     "verify-extract": "npm run compile-tests && node ./out/verify/extract-check.js",
     "package": "vsce package",
     "publish": "vsce publish"
@@ -85,6 +86,7 @@
     "@iyulab/undoc": "^0.9.0",
     "@iyulab/unhwp": "^0.9.1",
     "@iyulab/unpdf": "^0.17.0",
-    "mime-types": "^3.0.2"
+    "mime-types": "^3.0.2",
+    "minimatch": "^9.0.9"
   }
 }

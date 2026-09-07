@@ -4,6 +4,38 @@ All notable changes to the "copy-text-selected-files" extension will be document
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [1.7.0]
+
+### Changed
+
+- Folder expansion now follows the editor's `files.exclude` and `search.exclude` settings instead of
+  a fixed, invisible list. Selecting a folder previously skipped every entry whose name began with a
+  dot, plus `node_modules`, `out`, `dist` and `build` — rules the extension kept to itself and no one
+  could adjust. The editor already owns this concept, and reusing it means a folder copy contains what
+  the Explorer shows. Both settings are read because they cover different ground: `files.exclude`
+  supplies the VCS metadata defaults, `search.exclude` supplies `node_modules`.
+
+  Two consequences worth naming. Configuration files such as `.env` or `.eslintrc.json` are no longer
+  dropped for beginning with a dot — selecting one directly always copied it, but a folder containing
+  one silently left it out. Conversely `out`, `dist` and `build` are no longer skipped by default,
+  because no editor default hides them; add them to `search.exclude` to restore that.
+
+  `.gitignore` is deliberately not consulted. Ignored files remain visible in the Explorer, so
+  omitting them would make a folder copy disagree with what was selected.
+
+### Fixed
+
+- Pressing the keyboard shortcut with no editor open raised a red error dialog reading
+  `Error: No files selected or open in editor`, while the identical situation reached from the
+  Explorer with nothing selected showed a plain information message. Having nothing selected is not
+  a failure, and it is now reported the same way in both cases.
+- A file was dropped when any part of its path merely contained `.DS_Store` or `Thumbs.db`. The
+  second exclusion list this extension kept — separate from the folder rules above — tested
+  unanchored regular expressions against the whole path, so `notes/Thumbs.db_backup/app.ts` or
+  `my.DS_Store.md` disappeared with no explanation, and so did every file under such a directory.
+  That list is gone: those names are handled by the editor's own excludes when expanding a folder,
+  and by ordinary text/binary detection when selected directly.
+
 ## [1.6.0]
 
 ### Added

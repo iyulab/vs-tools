@@ -3,3 +3,8 @@ dist
 node_modules
 .vscode-test/
 *.vsix
+
+# 확장 호스트 테스트가 여는 워크스페이스. 폴더 자체는 실행 전에 존재해야 하지만
+# 안에 만들어지는 것은 테스트가 매번 새로 만들고 지운다.
+test-workspace/*
+!test-workspace/.gitkeep

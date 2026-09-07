@@ -10,7 +10,7 @@ This is useful for easy pasting into GPT and querying them.
 
 - **Copy Single File**: Right-click a file in the Explorer panel and choose "Copy Content of Selected Files" to copy its contents to the clipboard.
 - **Copy Multiple Files**: Select multiple files (Ctrl+click), right-click on one, and select "Copy Content of Selected Files" to copy their contents. When multiple files are selected, a file structure tree is automatically included at the top.
-- **Copy Directory Contents**: Right-click on a directory and choose "Copy Content of Selected Files" to copy the contents of all files within, including subdirectories. Hidden files and common build directories (node_modules, out, dist, build) are automatically excluded.
+- **Copy Directory Contents**: Right-click on a directory and choose "Copy Content of Selected Files" to copy the contents of all files within, including subdirectories. What gets left out is decided by your own `files.exclude` and `search.exclude` settings — see **Directory Filtering** below.
 - **Document Extraction**: PDF, Office (DOCX / XLSX / PPTX), and HWP / HWPX files are automatically extracted to Markdown and included in the copy — previously these binary documents were skipped. The extracted Markdown keeps headings, tables, and lists, so it pastes into GPT with its structure intact.
 
 ## Usage
@@ -30,7 +30,12 @@ This is useful for easy pasting into GPT and querying them.
 - **File Filtering**: Recognises 30+ languages and formats, and falls back to content analysis for anything else
 - **Encoding**: Files that are not valid UTF-8 are decoded through the editor, so the copy matches what you see. Legacy encodings (CP949, Shift_JIS, …) are detected when `files.autoGuessEncoding` is enabled, or you can set `files.encoding` for the workspace
 - **Size Limits**: Text files over 3MB and documents over 20MB are skipped; a single copy stops at 20MB in total. Whatever was skipped or left out is reported once at the end
-- **Directory Filtering**: Excludes hidden files and common build directories (node_modules, out, dist, build)
+- **Directory Filtering**: When you select a folder, its contents are filtered by your editor's own
+  `files.exclude` and `search.exclude` settings — the same rules that hide entries from the Explorer and
+  from search, so nothing is hidden by a second set of rules you cannot see. Files you select **directly**
+  are never filtered, whatever their name. `.gitignore` is deliberately not consulted: those files are
+  visible in the Explorer, so dropping them would not match what you picked. To leave build output out of a
+  folder copy, add it where you would anyway — e.g. `"search.exclude": { "**/dist": true }`
 - **Progress Feedback**: Shows progress while reading, can be cancelled, and reports the number of files processed ("5 files copied to clipboard!")
 
 ## Examples

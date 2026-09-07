@@ -43,9 +43,45 @@ suite('format detection', () => {
 		assert.strictEqual(getFileFormat('/x/.editorconfig'), 'ini');
 	});
 
-	test('excluded files are rejected outright', () => {
-		assert.strictEqual(getFileFormat('/x/.DS_Store'), null);
-		assert.strictEqual(getFileFormat('/x/Thumbs.db'), null);
+	// 이 이름들은 더 이상 별도 목록으로 걸러지지 않는다 — 편집기 기본값(`files.exclude`)이
+	// 폴더 순회에서 잡고, 직접 고른 경우에도 텍스트로 판정되지 않아 그대로 빠진다.
+	test('OS metadata files are not recognised as text', () => {
+		const dsStore = path.join(tempDir, '.DS_Store');
+		fs.writeFileSync(dsStore, Buffer.from([0x00, 0x00, 0x00, 0x01, 0x42, 0x75, 0x64, 0x31]));
+		assert.strictEqual(getFileFormat(dsStore), null);
+	});
+
+	// 회귀 고정: 종전 제외 목록은 앵커 없는 정규식(`/Thumbs\.db/`, `/\.DS_Store/`)을 **경로
+	// 전체**에 대고 검사했다. 그래서 이름의 일부로만 포함해도, 심지어 상위 디렉터리 이름에만
+	// 들어 있어도 무관한 소스 파일이 이유 없이 사라졌다.
+	test('a path merely containing a metadata name is not rejected', () => {
+		assert.strictEqual(getFileFormat('/x/Thumbs.db_backup/real.ts'), 'typescript');
+		assert.strictEqual(getFileFormat('/x/.DS_Store_notes/app.py'), 'python');
+		assert.strictEqual(getFileFormat('/x/my.DS_Store.md'), 'markdown');
+	});
+
+	// 확장자도 파일명도 모르는 경우의 마지막 판단 근거가 MIME 타입이다. 커버리지 실측 결과
+	// 이 분기와 `isTextMimeType` 이 한 번도 실행된 적이 없었다 — 기존 테스트가 쓰던
+	// `.unknownext` 는 MIME 조회 자체가 실패해 바로 바이너리 검사로 내려갔기 때문이다.
+	test('a text MIME type classifies a file the extension table does not know', () => {
+		const csv = path.join(tempDir, 'rows.csv');
+		fs.writeFileSync(csv, 'a,b', 'utf8');
+		// text/csv → `text/` 접두 분기
+		assert.strictEqual(getFileFormat(csv), 'csv');
+
+		// 언어 테이블이 선언한 mimeTypes 로 매치되는 경로. `application/xhtml+xml` 은
+		// 하드코딩된 텍스트-기반 application 목록에는 없고 html 항목의 mimeTypes 에만 있어서,
+		// 목록 검사가 아니라 테이블 자신을 훑는 분기로만 텍스트로 판정된다.
+		// (첫 시도로 쓴 `schema.graphql` 은 MIME 조회 자체가 false 라 이 분기를 지나지
+		//  않았다 — 단언은 통과했지만 아무것도 검사하지 않았다. 커버리지가 잡았다.)
+		const xhtml = path.join(tempDir, 'page.xht');
+		fs.writeFileSync(xhtml, '<html/>', 'utf8');
+		assert.strictEqual(getFileFormat(xhtml), 'xht');
+
+		const sourceMap = path.join(tempDir, 'bundle.js.map');
+		fs.writeFileSync(sourceMap, '{"version":3}', 'utf8');
+		// application/json → `isTextMimeType` 분기(텍스트 기반 application 타입 목록)
+		assert.strictEqual(getFileFormat(sourceMap), 'map');
 	});
 
 	test('unknown but text-ish extensions fall back to the extension itself', () => {

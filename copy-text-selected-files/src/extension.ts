@@ -4,6 +4,7 @@ import * as path from "path";
 import { getFileFormat } from "./languageExtensions";
 import { isDocumentFile, isUnsupportedDocumentFile, extractDocument } from "./documentExtractors";
 import { RunNotices, createNotices, describeFailure, buildNoticeMessages } from "./notices";
+import { ExcludeMatcher, ExcludeSetting, createExcludeMatcher } from "./exclusions";
 
 const MAX_FILE_SIZE = 3 * 1024 * 1024; // 3 MB (텍스트 파일)
 const MAX_DOCUMENT_SIZE = 20 * 1024 * 1024; // 20 MB (PDF/Office/HWP 문서, 원본 바이트 기준)
@@ -31,7 +32,7 @@ interface FileTreeNode {
   children: FileTreeNode[];
 }
 
-async function getSelectedFiles(): Promise<vscode.Uri[]> {
+function getSelectedFiles(): vscode.Uri[] {
   // 키보드 단축키로 호출되면 인자가 없다. 포커스가 있는 편집기가 사용자의 의도에 가장 가깝고,
   // 활성 편집기가 없을 때에만 보이는 편집기 전체로 넓힌다.
   const activeTextEditor = vscode.window.activeTextEditor;
@@ -44,7 +45,10 @@ async function getSelectedFiles(): Promise<vscode.Uri[]> {
     return visibleTextEditors.map(editor => editor.document.uri);
   }
 
-  throw new Error("No files selected or open in editor");
+  // 아무것도 열려 있지 않은 것은 오류가 아니라 "고른 것이 없음"이다 — 빈 선택과 같은 상태이므로
+  // 같은 자리에서 같은 방식으로 알린다. 예외로 만들면 바깥 catch 가 붉은 오류 대화상자로 띄워,
+  // 탐색기에서 아무것도 고르지 않았을 때(정보 알림)와 같은 상황이 다르게 보고된다.
+  return [];
 }
 
 function checkFileSize(filePath: string, limit: number, notices: RunNotices): boolean {
@@ -167,7 +171,18 @@ function compareEntries(a: { name: string; isDirectory: boolean }, b: { name: st
   return a.name.localeCompare(b.name, "en");
 }
 
-function getAllFilesRecursively(directoryPath: string): string[] {
+/**
+ * 선택된 디렉터리를 펼친다.
+ *
+ * 여기서 걸러지는 것은 **사용자가 직접 고르지 않은** 파일들뿐이다. 폴더를 골랐다는 것은
+ * "이 안에 있는 것들"을 고른 것이지 개별 파일을 하나씩 지목한 것이 아니므로, 편집기가
+ * 이미 숨기고 있는 것을 여기에만 되살릴 이유가 없다. 반대로 사용자가 탐색기에서 파일을
+ * 직접 골랐다면 그것이 무엇이든 빼지 않는다 — 그 판단은 이미 사용자가 내렸다.
+ *
+ * @param basePath 제외 glob 을 맞춰볼 기준 루트. VS Code 가 `files.exclude` 를 워크스페이스
+ *   폴더 기준으로 해석하는 것과 같은 기준이어야 한다.
+ */
+function getAllFilesRecursively(directoryPath: string, basePath: string, excludes: ExcludeMatcher): string[] {
   let files: string[] = [];
 
   // withFileTypes 로 읽어 심링크를 추종하지 않는다 — 순환 심링크에서 무한 재귀했다.
@@ -179,30 +194,47 @@ function getAllFilesRecursively(directoryPath: string): string[] {
       { name: b.name, isDirectory: b.isDirectory() }
     ));
 
-  for (const entry of entries) {
-    // Skip hidden files and common ignore patterns
-    if (entry.name.startsWith('.') ||
-        entry.name === 'node_modules' ||
-        entry.name === 'out' ||
-        entry.name === 'dist' ||
-        entry.name === 'build') {
-      continue;
-    }
+  // `when` 조건("같은 이름의 형제가 있을 때에만 숨긴다")은 형제 목록을 요구한다.
+  const siblingNames = entries.map(entry => entry.name);
 
+  for (const entry of entries) {
     if (entry.isSymbolicLink()) {
       continue;
     }
 
     const fullPath = path.join(directoryPath, entry.name);
 
+    // 디렉터리는 자기 경로로 판정한다 — `**/node_modules` 는 그 안의 파일 경로에는
+    // 걸리지 않으므로, 여기서 가지치기하지 않으면 제외가 아무 효과도 내지 못한다.
+    if (!excludes.isEmpty && excludes.shouldExclude(toPosixPath(path.relative(basePath, fullPath)), siblingNames)) {
+      continue;
+    }
+
     if (entry.isDirectory()) {
-      files = files.concat(getAllFilesRecursively(fullPath));
+      files = files.concat(getAllFilesRecursively(fullPath, basePath, excludes));
     } else if (entry.isFile()) {
       files.push(fullPath);
     }
   }
 
   return files;
+}
+
+/**
+ * 편집기가 "보이지 않아도 되는 파일"로 이미 알고 있는 것을 읽어 온다.
+ *
+ * 두 설정을 함께 읽는 이유: `files.exclude` 는 탐색기에서 숨기고(기본값에 `.git` 등),
+ * `search.exclude` 는 검색에서 뺀다(기본값에 `node_modules` 등). 어느 한쪽만 읽으면
+ * 사용자가 편집기에서 겪는 것과 다른 결과가 나온다.
+ *
+ * `.gitignore` 는 여기 포함되지 않는다 — 그 파일들은 탐색기에 **보이므로**, 말없이 빠지면
+ * 사용자가 고른 것과 복사된 것이 어긋난다. 편집기도 같은 이유로 이 둘을 구분한다.
+ */
+function readExcludeMatcher(uri: vscode.Uri): ExcludeMatcher {
+  return createExcludeMatcher([
+    vscode.workspace.getConfiguration("files", uri).get<ExcludeSetting>("exclude"),
+    vscode.workspace.getConfiguration("search", uri).get<ExcludeSetting>("exclude")
+  ]);
 }
 
 function buildFileTree(relativePaths: string[], rootName: string): FileTreeNode {
@@ -316,7 +348,10 @@ function collectTargets(uris: vscode.Uri[], notices: RunNotices): { filePath: st
       continue;
     }
 
-    const filePaths = stats.isDirectory() ? getAllFilesRecursively(uri.fsPath) : [uri.fsPath];
+    // 직접 고른 파일은 그대로 쓰고, 폴더를 펼칠 때에만 편집기의 제외 설정을 적용한다.
+    const filePaths = stats.isDirectory()
+      ? getAllFilesRecursively(uri.fsPath, basePath, readExcludeMatcher(uri))
+      : [uri.fsPath];
     for (const filePath of filePaths) {
       // 폴더와 그 안의 파일을 함께 선택하면 같은 파일이 두 번 들어온다.
       // realpath 는 파일시스템이 실제로 쓰는 표기로 정규화한다 — 소문자로 접으면
@@ -344,7 +379,7 @@ export function activate(context: vscode.ExtensionContext) {
     "copy-text-selected-files.copyFilesContent",
     async (uri?: vscode.Uri, uris?: vscode.Uri[]) => {
       try {
-        const selection = uris ?? (uri ? [uri] : await getSelectedFiles());
+        const selection = uris ?? (uri ? [uri] : getSelectedFiles());
 
         if (!selection.length) {
           vscode.window.showInformationMessage("No files selected or open in editor");

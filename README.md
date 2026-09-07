@@ -18,6 +18,9 @@ ready to paste into a chat with an LLM.
   - `npm test` — the extension-host suite, run against **both ends of the supported range**
     (VS Code 1.74 and current stable). Use `npm test` rather than `npx vscode-test`, which skips
     the bundle step and would test a stale build.
+  - `npm run coverage` — the same suite with coverage. Read the two groups separately: `src/`
+    reflects the tests that import the TypeScript build directly, while `dist/` reflects the
+    bundle the extension host actually loaded. A gap in one may well be covered by the other.
 - **Visual Studio extensions** — open the solution in each directory with Visual Studio 2022 or
   later and build; the VSIX SDK packages restore from NuGet.
 

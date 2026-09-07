@@ -117,6 +117,99 @@ suite('Extension Test Suite', () => {
 		assert.ok(!/### `[^`]*\\/.test(text), 'paths in headers must use forward slashes');
 	});
 
+	// 단축키(ctrl+alt+c)로 부르면 명령에 인자가 오지 않는다 — 그때만 도는 분기가 따로 있고
+	// (활성 편집기 → 보이는 편집기), 나머지 테스트는 전부 uri 를 넘겨 호출하므로 그 분기는
+	// 여기서만 실행된다. package.json 이 keybindings 를 기여하는 이상 이건 실사용 경로다.
+	test('invoked without arguments, the active editor is the target', async () => {
+		const file = path.join(tempDir, 'shortcut.ts');
+		fs.writeFileSync(file, 'export const viaShortcut = true;', 'utf8');
+		const document = await vscode.workspace.openTextDocument(vscode.Uri.file(file));
+		await vscode.window.showTextDocument(document);
+
+		try {
+			await vscode.env.clipboard.writeText(SENTINEL);
+			await vscode.commands.executeCommand(COMMAND);
+
+			let text = SENTINEL;
+			for (let attempt = 0; attempt < 400 && text === SENTINEL; attempt++) {
+				text = await vscode.env.clipboard.readText();
+				if (text === SENTINEL) {
+					await delay(50);
+				}
+			}
+
+			assert.ok(text.includes('export const viaShortcut = true;'), `활성 편집기가 복사돼야 한다:
+${text}`);
+			assert.ok(text.includes('shortcut.ts'));
+		} finally {
+			await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+		}
+	});
+
+	// 회귀 고정: 아무것도 열려 있지 않은 채 단축키를 누르는 것은 오류가 아니라 "고른 것이 없음"
+	// 이다. 종전에는 이 경로만 예외를 던져 바깥 catch 가 붉은 오류 대화상자("Error: Error: ...")
+	// 를 띄웠고, 탐색기에서 아무것도 고르지 않았을 때(정보 알림)와 같은 상황이 다르게 보고됐다.
+	test('invoked with nothing open, it reports an empty selection rather than failing', async () => {
+		await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+
+		await vscode.env.clipboard.writeText(SENTINEL);
+		await vscode.commands.executeCommand(COMMAND);
+		await delay(200);
+
+		assert.strictEqual(await vscode.env.clipboard.readText(), SENTINEL, '아무것도 복사되지 않는다');
+	});
+
+	// 여기까지의 테스트는 전부 워크스페이스 **밖** 임시 디렉터리를 쓴다 — 그 경로에서는
+	// `getWorkspaceFolder` 가 undefined 라 기준 루트가 "선택한 폴더 자신"으로 정해진다.
+	// 실사용의 기본 형태는 그 반대다. 이 테스트만 워크스페이스 안에서 돌아, 기준 루트가
+	// **워크스페이스 폴더**로 잡히는 분기와 그 위의 제외 판정을 함께 고정한다.
+	test('inside a workspace, paths resolve against the workspace root and excludes still apply', async () => {
+		const root = vscode.workspace.workspaceFolders?.[0];
+		assert.ok(root, '이 스위트는 워크스페이스 폴더를 연 상태로 돌아야 한다 (.vscode-test.mjs)');
+
+		const project = path.join(root.uri.fsPath, 'proj');
+		fs.rmSync(project, { recursive: true, force: true });
+		fs.mkdirSync(path.join(project, 'src'), { recursive: true });
+		fs.mkdirSync(path.join(project, 'node_modules', 'dep'), { recursive: true });
+		fs.writeFileSync(path.join(project, 'src', 'a.ts'), 'export const a = 1;', 'utf8');
+		fs.writeFileSync(path.join(project, 'node_modules', 'dep', 'i.js'), 'module.exports = 2;', 'utf8');
+
+		try {
+			const text = await copyAndRead(vscode.Uri.file(project));
+
+			// 기준 루트가 선택한 폴더였다면 `src/a.ts` 로 나온다. 워크스페이스 루트 기준이라야
+			// `proj/` 가 앞에 붙는다 — 이 한 줄이 두 분기를 가른다.
+			assert.ok(text.includes('proj/src/a.ts'), `워크스페이스 루트 기준 경로여야 한다:
+${text}`);
+			// 제외 glob 도 같은 기준으로 맞춰진다 — `proj/node_modules` 가 `**/node_modules` 에 걸린다.
+			assert.ok(!text.includes('module.exports = 2;'), 'node_modules 는 깊이와 무관하게 빠진다');
+		} finally {
+			fs.rmSync(project, { recursive: true, force: true });
+		}
+	});
+
+	// 폴더를 펼칠 때 무엇이 빠지는지는 이제 편집기 설정이 정한다. 순수 테스트가 매처를
+	// 고정하지만, 확장이 실제로 그 설정을 읽어 순회에 적용하는지는 호스트 안에서만 확인된다.
+	test('folder expansion honors editor excludes and keeps explicitly named dotfiles', async () => {
+		const folder = path.join(tempDir, 'excludes');
+		fs.mkdirSync(path.join(folder, 'node_modules', 'pkg'), { recursive: true });
+		fs.mkdirSync(path.join(folder, '.git'), { recursive: true });
+		fs.writeFileSync(path.join(folder, 'node_modules', 'pkg', 'index.js'), 'module.exports = 1;', 'utf8');
+		fs.writeFileSync(path.join(folder, '.git', 'HEAD'), 'ref: refs/heads/main', 'utf8');
+		fs.writeFileSync(path.join(folder, '.env'), 'TOKEN=copied', 'utf8');
+		fs.writeFileSync(path.join(folder, 'main.txt'), 'main body', 'utf8');
+
+		const text = await copyAndRead(vscode.Uri.file(folder));
+
+		// `search.exclude` 기본값이 잡는다 — `files.exclude` 만 읽었다면 여기서 깨진다.
+		assert.ok(!text.includes('module.exports = 1;'), 'node_modules 는 펼치지 않는다');
+		// `files.exclude` 기본값이 잡는다.
+		assert.ok(!text.includes('ref: refs/heads/main'), '.git 은 펼치지 않는다');
+		// 회귀 고정: 종전에는 이름이 '.' 으로 시작한다는 이유만으로 빠졌다.
+		assert.ok(text.includes('TOKEN=copied'), '설정 파일은 더 이상 이유 없이 빠지지 않는다');
+		assert.ok(text.includes('main body'));
+	});
+
 	test('does not copy the same file twice when a folder and its child are both selected', async () => {
 		const folder = path.join(tempDir, 'dedupe');
 		fs.mkdirSync(folder, { recursive: true });

@@ -159,37 +159,26 @@ export const languageExtensions: LanguageExtensionsType = {
   }
 };
 
-// 명시적으로 제외할 파일 패턴
-const EXCLUDED_PATTERNS = [
-  /\.DS_Store/,
-  /Thumbs\.db/
-];
-
 /**
  * 파일이 클립보드에 복사 가능한 텍스트 파일인지 확인하고 해당 언어/형식을 반환
  */
 export function getFileFormat(filePath: string): string | null {
-  // 1. 제외 패턴 체크
-  if (isExcludedFile(filePath)) {
-    return null;
-  }
-
   const extension = path.extname(filePath).toLowerCase();
 
-  // 2. 확장자가 없는 알려진 파일명 체크 (Dockerfile, Makefile 등)
+  // 1. 확장자가 없는 알려진 파일명 체크 (Dockerfile, Makefile 등)
   //    path.extname('Dockerfile') 은 빈 문자열이라 확장자 경로로는 절대 매치되지 않는다.
   const knownFilename = getLanguageFromFilename(path.basename(filePath));
   if (knownFilename) {
     return knownFilename;
   }
 
-  // 3. 알려진 언어 확장자 체크
+  // 2. 알려진 언어 확장자 체크
   const knownLanguage = getLanguageFromExtension(extension);
   if (knownLanguage) {
     return knownLanguage;
   }
 
-  // 4. MIME 타입으로 텍스트 파일 여부 확인
+  // 3. MIME 타입으로 텍스트 파일 여부 확인
   const mimeType = mime.lookup(filePath);
   if (mimeType) {
     // text/* 타입이거나 알려진 텍스트 기반 MIME 타입인 경우
@@ -199,7 +188,7 @@ export function getFileFormat(filePath: string): string | null {
     }
   }
 
-  // 5. 알 수 없는 형식의 경우 바이너리 검사
+  // 4. 알 수 없는 형식의 경우 바이너리 검사
   if (!BinaryDetector.isFileBinary(filePath)) {
     // 바이너리가 아닌 경우 확장자를 형식으로 사용
     return extension.startsWith('.') ? extension.slice(1) : extension;
@@ -251,11 +240,4 @@ function isTextMimeType(mimeType: string): boolean {
   return textBasedApplicationTypes.includes(mimeType) ||
          Object.values(languageExtensions)
            .some(config => config.mimeTypes.includes(mimeType));
-}
-
-/**
- * 제외 패턴에 해당하는지 확인
- */
-function isExcludedFile(filePath: string): boolean {
-  return EXCLUDED_PATTERNS.some(pattern => pattern.test(filePath));
 }
