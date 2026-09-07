@@ -1,97 +1,104 @@
 # HANDOFF
-> History: [HISTORY.md](HISTORY.md) · 이번 런 요약: [cycle-logs/RUN-SUMMARY-2026-09-07.md](cycle-logs/RUN-SUMMARY-2026-09-07.md)
+> History: [HISTORY.md](HISTORY.md)
 
-**Updated**: 2026-09-07 (run-cycle 10사이클 종료) · **Root**: `claudedocs/`
+**Updated**: 2026-09-07 · **Root**: `claudedocs/`
 
 ## In flight
 
-**아무것도 진행 중이 아니다 — 남은 모든 항목이 사람의 손을 기다린다.**
-10사이클을 소진했고, 세 렌즈(user/developer/operator) 모두에서 자율로 지금 실행 가능한
-후보가 없다(근거: `cycle-logs/cycle-10.md` 의 `FRONTIER-EXHAUSTED`).
+**없음** — 세션은 깨끗하게 끝났다. 작업 트리 clean, 커밋 9건(전부 미push).
 
-게시 가능한 산출물이 **둘** 있다 (둘 다 gitignore 대상, 없어지면 `npm run package` 로 재생성):
+게시 가능한 산출물이 **둘** 있고 어느 쪽을 낼지만 정해지지 않았다(HD-01).
+둘 다 gitignore 대상이라 없어졌으면 `npm run package` 로 재생성한다.
 
 | 산출물 | 담고 있는 것 |
 |---|---|
-| `copy-text-selected-files-1.5.0.vsix` | 직전 세션이 승인받은 것 — LICENSE 정정 + 감사 수정 8건 |
-| `copy-text-selected-files-1.6.0.vsix` | 위 + **이번 런의 사용자 가시 변경 7건** (아래 HD-01) |
+| `copy-text-selected-files-1.5.0.vsix` | LICENSE 정정 + 감사 수정 8건 (직전 세션에 승인받은 대상) |
+| `copy-text-selected-files-1.6.0.vsix` | 위 + 이번 런의 사용자 가시 변경 7건 |
 
 ## Next
 
-**사람이 한 번 push 하면 세 가지가 동시에 풀린다.** 지금 막혀 있는 항목 중 셋이 같은 게이트
-뒤에 있다:
+**CI 두 워크플로의 첫 실제 실행을 확인한다** (ROADMAP Phase 3 첫 항목).
+`.github/workflows/verify.yml`·`verify-legacy.yml` 은 이번 세션에 만들어졌지만 **한 번도
+돌지 않았다.** 사람이 push 하면 실행되고, 그 결과가 지금 막혀 있는 것 넷을 한꺼번에 푼다:
 
-1. CI 두 워크플로(`verify.yml` · `verify-legacy.yml`)의 **첫 실제 실행** — 이것이 초록이어야
-   (a) VSSDK/SDK pin 최신화와 (b) README 검증 배지가 열린다. 둘 다 자율 실행 가능하지만
-   베이스라인 없이 먼저 하면 실패 원인을 가릴 수 없다.
-2. 레거시 VS 확장 2종의 **빌드 재현 확인** — 개발 머신에는 수단이 없음이 실측됐고(cycle-02),
-   CI 의 windows 러너가 그 수단이다. 이것이 초록이어야 ROADMAP Phase 4(디렉터리명·네임스페이스
-   정리)와 HD-04(서명 제거)가 착수 가능해진다.
-3. Marketplace 게시 (HD-01).
+1. README 검증 배지 (Phase 3) — 깨진 배지를 먼저 심지 않으려면 초록 확인이 선행
+2. VSSDK/SDK pin 최신화 (Phase 4) — 먼저 올리면 첫 실패 원인이 pin 인지 워크플로인지 갈리지 않는다
+3. 레거시 확장 빌드 베이스라인 (Phase 4) — 개발 머신에 MSBuild 가 없음이 실측됐다
+4. 서명 제거(HD-04, 결정은 끝났고 선행조건만 남음) 및 디렉터리명 정리
 
-push 자체는 §10 사람 게이트다.
+첫 실행이 빨간 경우의 유력 후보는 **ubuntu/macos 러너에서 VS Code 1.74(Electron 19)가 뜨는지**
+하나다. `fail-fast: false` 라 한 OS 가 실패해도 나머지 결과는 보인다.
+autonomous-eligible — push 이후에는 사람 개입 없이 진행 가능하다.
 
 ## Waiting on you
 
-### HD-01 v1.5.0 승인 뒤 상황이 바뀌었다 — 무엇을 게시할지 재확인
+### HD-01 게시할 버전을 1.5.0(승인분)으로 할지 1.6.0(이번 런이 사용자 가시 변경 7건을 더 얹음)으로 할지
 
-직전 세션에 **v1.5.0 을 지금 게시**하기로 결정했고 그 판단은 유효하다. 다만 이번 런이
-사용자에게 보이는 변경을 7건 더 얹었고, 그중 둘은 **잘못된 산출물**을 고친 것이다:
+### HD-05 복사 제외 규칙을 하드코딩 유지 / 확장 설정으로 노출 / 편집기의 `files.exclude`·`.gitignore` 존중 중 무엇으로 갈지
 
-- 산출물 순서가 트리와 어긋나고 기계마다 달랐다 → 항상 같은 순서
-- 지원하지 않는 문서 형식(.doc/.xls/.ppt/.odt/.ods/.odp)이 조용히 사라졌다 → 이유를 알림
-- 문서 추출 실패의 **사유**가 사용자에게 닿지 않았다 → 함께 표시
-- 읽을 수 없는 파일이 흔적 없이 버려졌다 → 보고
-- 한 번의 복사에 총량 상한(20 MiB) — 큰 저장소 선택 시 확장 호스트를 밀어냈다
-- 지원 하한을 1.96 → **1.74** 로 낮춤(포크·구버전 설치 범위 확대)
-- 테스트가 선언한 범위의 양 끝에서 돈다
+### HD-07 `@iyulab/undoc` 에 레거시 Office(.doc/.xls/.ppt) 지원 요청을 docket item 으로 낼지
 
-**선택지**: (a) 1.6.0 을 게시한다 — 승인 시점보다 명백히 나은 산출물이고 게시 횟수도 그대로.
-(b) 원래 승인대로 1.5.0 을 먼저 내고 1.6.0 을 뒤따르게 한다 — 승인 범위를 정확히 지킨다.
-**추천은 (a)**: 1.5.0 에 있는 것은 1.6.0 에 전부 들어 있고, (b) 는 이미 고쳐진 결함을 한 번 더
-사용자에게 내보낸 뒤 곧바로 교체하는 셈이다. **(a) 를 택하면 잠기는 것**: 1.6.0 이 첫 공개
-버전이 되므로 하한 1.74 와 새 알림 문구가 그대로 사용자 계약이 된다.
+### HD-02 Open VSX 게시가 네임스페이스 부재로 막혀 있다
+- **Blocker**: 네임스페이스 `iyulab` 이 존재하지 않는다. `ovsx create-namespace` 는 유사성
+  검사(`JyuLab`)로 거부된다.
+- **Tried**: 토큰으로 `create-namespace` 실행 → 정책 거부(401 아님, 토큰·Publisher Agreement 유효).
+  선례 조사 후 `Claim namespace ownership` 템플릿으로 이의제기 이슈
+  [open-vsx.org#13066](https://github.com/EclipseFdn/open-vsx.org/issues/13066) 등록(코멘트 0건).
+- **Unblocks it**: Eclipse 관리자가 네임스페이스를 생성해 주는 것. 선례상 이어서 Marketplace
+  퍼블리셔 소유 확인을 요구할 수 있다 — `iyulab.com` DNS TXT / `@iyulab.com` 도메인 메일 /
+  Marketplace 퍼블리셔에 Open VSX 관리자 ID 임시 Reader 초대 중 택1로 준비해 둘 것.
 
-```
-cd copy-text-selected-files
-VSCE_PAT=<token> npx vsce publish --packagePath copy-text-selected-files-1.6.0.vsix
-```
+### HD-06 바이너리 `.hwp` 픽스처가 사실상 비어 있어 그 경로가 스모크 테스트만 된다
+- **Blocker**: 본문이 있는 `.hwp` 문서. `sample.hwp` 는 본문이 10자("Google")뿐임을 실측했다.
+- **Tried**: HWPX 는 ZIP 이라 기존 한컴 산출물의 문단 구조를 복제해 직접 만들었다
+  (`test-files/rich.hwpx`, 453자·10문단). 바이너리 `.hwp` 는 압축 레코드 스트림을 쓰는
+  복합 파일이라 같은 방법이 통하지 않는다. 제3자 문서 반입은 공개 리포의 출처·라이선스 문제로 배제.
+- **Unblocks it**: 같은 조직의 `@iyulab/unhwp` 리포가 가진 테스트 픽스처, 또는 한컴 제품으로
+  직접 저장한 표본 하나.
 
-### HD-02 Open VSX 네임스페이스 `iyulab` (변동 없음)
+### HD-08 CI 두 워크플로가 한 번도 실행되지 않았다
+- **Blocker**: push 가 사람 게이트다(중앙지침 §10).
+- **Tried**: CI 가 부르는 모든 명령을 clean `npm ci` 이후 로컬에서 재현(lint / 프로덕션 번들 /
+  verify-extract / 확장 호스트 매트릭스). 액션 버전을 릴리스 API 로, NuGet pin 을 레지스트리
+  인덱스로, 러너 이미지 구성(VS 2022 17.14 · VSSDK 컴포넌트 · 4.7.2/4.8 타게팅 팩)을 이미지
+  매니페스트로 대조해 미지수를 축소.
+- **Unblocks it**: `git push`.
 
-Eclipse 관리자 응답 대기 — [open-vsx.org#13066](https://github.com/EclipseFdn/open-vsx.org/issues/13066).
-승인되면 Marketplace 에 올린 것과 **같은 .vsix** 를 `ovsx publish` 한다.
-이어서 퍼블리셔 소유 확인을 요구할 수 있다(DNS TXT / 도메인 메일 / 임시 Reader 중 택1).
+## Decided this session
 
-### HD-04 `Key.snk` — 결정은 끝났고 선행조건만 남았다
+이번 세션의 자율 결정은 **21건**이고, 각각의 대안·트레이드오프·되돌리는 방법 한 줄까지
+[cycle-logs/RUN-SUMMARY-2026-09-07.md](cycle-logs/RUN-SUMMARY-2026-09-07.md) §3 에 표로 있다.
+다음 세션의 선택에 직접 영향을 주는 것만 여기 옮긴다.
 
-서명 자체를 제거하기로 확정(직전 세션). 선행조건이던 "빌드 검증 수단"은 이제 CI 에 있으므로,
-위 Next 2번이 초록이 되는 순간 착수 가능하다.
+- **`engines.vscode` 하한을 `^1.74.0` 으로** — 호환 범위 확대 ↔ 4년 된 베이스라인 지원.
+  *되돌리려면*: `engines`·`@types/vscode`·`.vscode-test.mjs` 의 floor 를 **같은 값으로 함께** 올린다.
+- **소스 버전을 1.6.0 으로 상승** — 번호 선소비 ↔ 게시 대기 중인 산출물이 재패키징으로
+  덮어써지는 사고를 구조적으로 차단. *되돌리려면*: `package.json`·`CHANGELOG.md` 를 1.5.0 으로.
+- **`@types/node` 를 `^16` 으로 내림** — 확장 호스트의 실제 하한 런타임이 Node 16.14.2 다.
+  이 과정에서 컴파일이 `@types/node` 가 우연히 제공하던 `Symbol.dispose` 선언에 기대고 있었음이
+  드러나 `tsconfig` 의 `lib` 에 명시했다. *되돌리려면*: 되올린다.
+- **총량 상한 20 MiB, 파일 경계에서 절단** — 임의의 상수 ↔ 거대 복사 차단.
+  *되돌리려면*: `MAX_TOTAL_SIZE` 변경.
+- **정렬 로케일을 `en` 으로 고정** — 비ASCII 이름 순서가 사용자 로케일 감각과 다를 수 있음 ↔
+  같은 입력이 기계마다 다른 산출물을 내지 않음. *되돌리려면*: `localeCompare` 의 두 번째 인자 제거.
+- **TypeScript 7 보류** — typescript-eslint 8.69 의 peer 가 `>=4.8.4 <6.1.0` 이라 올리면 lint 가
+  깨진다. *재개 조건*: typescript-eslint 의 TS 7 지원 릴리스.
 
-### HD-05 제외 규칙의 방향 (신규)
+사람이 내린 결정(직전 세션): 게시 시점 = 지금 · 인코딩 계약 = 편집기 위임 ·
+`Key.snk` = 서명 자체를 제거(실행은 빌드 검증 이후). HD-01 은 산출물이 하나 더 생겨 재확인 대상이다.
 
-복사에서 제외하는 디렉터리가 하드코딩돼 있다(`node_modules`/`out`/`dist`/`build`/숨김).
-**이 리포 자신이 반례다** — .NET 의 `bin`/`obj`, Rust 의 `target` 은 그대로 복사된다.
-선택지: (i) 목록을 넓힌다 — 가장 싸지만 언어가 늘 때마다 반복된다.
-(ii) `contributes.configuration` 으로 설정을 연다 — 새 설정 표면을 여는 결정이다.
-(iii) `files.exclude`/`search.exclude` 또는 `.gitignore` 를 존중한다 — 가장 정석이지만
-`fs` 직접 순회를 `workspace.findFiles` 기반으로 바꾸는 큰 변경이다.
-**추천은 (iii)**: 사용자가 이미 편집기에 알려준 제외 규칙을 확장이 다시 묻지 않는 것이
-이 생태계의 정석이다. **잠기는 것**: 파일 수집 경로가 VS Code API 에 묶여 순수 `fs` 테스트가
-줄고, 워크스페이스 밖 파일 처리(감사 F-01 에서 고친 것)를 다시 설계해야 한다.
+## State of play
 
-### HD-06 바이너리 `.hwp` 픽스처 (신규)
-
-`sample.hwp` 는 본문이 10자뿐이라 바이너리 HWP 경로는 사실상 스모크 테스트만 된다.
-HWPX 는 이번 런에서 직접 만들어 메웠지만(`rich.hwpx`), 바이너리 형식은 손으로 만들 수 없다.
-선택지: (i) 같은 조직의 `@iyulab/unhwp` 픽스처를 가져온다, (ii) 한컴 제품으로 직접 저장한
-표본을 넣는다, (iii) 현 상태 유지. **추천은 (i)** — 출처가 조직 내부라 라이선스 문제가 없다.
-
-### HD-07 `@iyulab/undoc` 에 레거시 Office 지원을 요청할지 (신규)
-
-`.doc/.xls/.ppt` 는 undoc 이 지원하지 않는다(레지스트리 키워드로 확인). 중앙지침 §3 안쪽/바깥쪽
-판별상 **안쪽에 가깝다** — 라이브러리의 선언된 역할이 "Office 문서 → markdown"이고, 제3의
-소비자도 사용자 제공 Office 파일을 다루면 같은 자리에서 같은 재구현(바이너리 파서)을 하게 된다.
-§4 경로 B 4기준도 통과할 여지가 있다(정석·철학 정렬·일반성·pollution 없음). 반대 근거는
-패키지가 스스로를 OOXML 로 좁혀 선언했다는 점이다. **제3자 리포 타깃이라 매체는 docket item**
-이며, 등재 여부는 사람 판단으로 남긴다.
+- **브랜치**: `main` · **git status**: **clean** · 커밋 9건, 전부 미push
+- **lint**: 통과 — `eslint src`(ESLint 10 flat config), 오류 0
+- **build**: 통과 — `webpack --mode production`, WASM 3종 번들 포함
+- **verify-extract**: **7/7 passed** — 케이스별 기대 조각 배열 + 최소 길이
+- **`npm test`**: **28 passing · Exit 0 (양쪽)**
+  - floor: `vscode 1.74.0 · node 16.14.2 · electron 19.1.8`
+  - stable: `vscode 1.136.1 · node 24.18.1 · electron 42.10.0`
+  - 매트릭스는 이번 세션에 최소 3회 반복 실행해 flakiness 까지 확인했다
+- **패키징**: `copy-text-selected-files-1.6.0.vsix` (15 files, 2.42 MB).
+  내부 실측: `version 1.6.0` · `engines ^1.74.0` · `license MIT` · `activationEvents` 없음
+- **CI**: **미검증** — 두 워크플로 모두 실행된 적 없다(HD-08). 확인하려면 push.
+- **npm audit**: 잔여 4건(2 low·1 moderate·1 high) 전부 `@vscode/test-cli`→`mocha` 경유
+  devDependency. 해소 경로가 다운그레이드뿐이라 미적용, 배포 번들에는 포함되지 않는다.

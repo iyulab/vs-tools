@@ -2,8 +2,8 @@
 > History: [HISTORY.md](HISTORY.md)
 
 ## 진행 중
-- Open VSX 배포 (`copy-text-selected-files`) — 시작: 2026-09-07 (session-2026-09-07), 최근: 2026-09-07 (session-2026-09-07) (누적 1회) · 외부 대기(Eclipse 응답)
-- 검증 체계 구축 (`copy-text-selected-files`) — 시작: 2026-09-07 (session-2026-09-07), 최근: 2026-09-07 (cycle-10) (누적 11회) · 다음: CI 첫 실행 확인(push 대기)
+- Open VSX 배포 (`copy-text-selected-files`) — 시작: 2026-09-07 (session-2026-09-07), 최근: 2026-09-07 (session-2026-09-07) (누적 2회) · 외부 대기(Eclipse 응답, HD-02)
+- 검증 체계 구축 (`copy-text-selected-files`) — 시작: 2026-09-07 (session-2026-09-07), 최근: 2026-09-07 (session-2026-09-07) (누적 12회) · 다음: CI 첫 실행 확인(push 대기)
 
 ## 중단됨 (복귀 검토 후보)
 - 없음
