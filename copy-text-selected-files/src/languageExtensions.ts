@@ -114,7 +114,9 @@ export const languageExtensions: LanguageExtensionsType = {
     mimeTypes: ['application/toml']
   },
   ini: {
-    extensions: ['.ini', '.cfg', '.conf', '.editorconfig'],
+    extensions: ['.ini', '.cfg', '.conf'],
+    // dotfile 은 path.extname 이 빈 문자열이라 확장자 경로로 매치되지 않는다.
+    filenames: ['.editorconfig'],
     mimeTypes: []
   },
   vue: {

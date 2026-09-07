@@ -56,6 +56,22 @@ suite('Extension Test Suite', () => {
 		assert.ok(!text.includes('```markdown'), 'extracted markdown must not be wrapped in a fence');
 	});
 
+	// WASM 3종을 모두 확장 호스트에서 태운다 — docx 하나만 통과해도 unpdf/unhwp 가
+	// 이 런타임에서 동작한다는 근거는 되지 않는다(engines 하한 판단의 전제다).
+	test('extracts a pdf in the extension host', async () => {
+		const text = await copyAndRead(vscode.Uri.file(path.join(FIXTURE_DIR, 'sample.pdf')));
+
+		assert.ok(text.includes('### `sample.pdf`'), text.slice(0, 200));
+		assert.ok(text.includes('Lorem ipsum dolor sit amet'), text.slice(0, 300));
+	});
+
+	test('extracts an hwpx in the extension host', async () => {
+		const text = await copyAndRead(vscode.Uri.file(path.join(FIXTURE_DIR, 'sample.hwpx')));
+
+		assert.ok(text.includes('### `sample.hwpx`'), text.slice(0, 200));
+		assert.ok(text.includes('한글과컴퓨터'), text.slice(0, 300));
+	});
+
 	test('emits one file structure tree for multiple files', async () => {
 		const a = path.join(tempDir, 'a.json');
 		const nested = path.join(tempDir, 'nested');

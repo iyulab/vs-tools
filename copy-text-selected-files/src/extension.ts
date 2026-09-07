@@ -274,6 +274,14 @@ function generateFileStructure(processedFiles: FileProcessingResult[]): string {
   return structure;
 }
 
+function canonicalPath(filePath: string): string {
+  try {
+    return fs.realpathSync.native(filePath);
+  } catch {
+    return path.resolve(filePath);
+  }
+}
+
 /** 선택 항목을 펼쳐 처리 대상 파일 목록으로 만든다. 같은 파일이 두 번 들어오지 않게 거른다. */
 function collectTargets(uris: vscode.Uri[]): { filePath: string; basePath: string }[] {
   const targets: { filePath: string; basePath: string }[] = [];
@@ -293,7 +301,9 @@ function collectTargets(uris: vscode.Uri[]): { filePath: string; basePath: strin
     const filePaths = stats.isDirectory() ? getAllFilesRecursively(uri.fsPath) : [uri.fsPath];
     for (const filePath of filePaths) {
       // 폴더와 그 안의 파일을 함께 선택하면 같은 파일이 두 번 들어온다.
-      const key = path.resolve(filePath).toLowerCase();
+      // realpath 는 파일시스템이 실제로 쓰는 표기로 정규화한다 — 소문자로 접으면
+      // 대소문자를 구분하는 파일시스템에서 서로 다른 파일이 하나로 합쳐진다.
+      const key = canonicalPath(filePath);
       if (seen.has(key)) {
         continue;
       }

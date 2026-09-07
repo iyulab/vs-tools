@@ -16,14 +16,15 @@
 
 - [ ] 네임스페이스 `iyulab` 승인 — [open-vsx.org#13066](https://github.com/EclipseFdn/open-vsx.org/issues/13066) 응답 대기 (HD-02)
 - [ ] 승인 시 요구될 수 있는 Marketplace 퍼블리셔 소유 확인 (DNS TXT / 도메인 메일 / 임시 Reader 중 택1)
-- [ ] **버전 1.5.0으로 상승 후 재패키징** — 리포의 `1.4.0.vsix`는 감사 수정분이 빠져 있어 폐기 대상
+- [ ] 무엇을 게시할지 확정 (HD-01: 기존 1.4.0.vsix 그대로 / 1.5.0 재패키징 / Phase 3 뒤).
+      기존 `.vsix`는 v1.4.0 소스와 일치하는 유효한 산출물이다
 - [ ] `ovsx publish` + **동일 .vsix**로 Marketplace 게시 (HD-01: 시점은 사람 결정)
 - [ ] 기여자 회신 게시 — 초안은 TRIAGE 문서 §9
 - [ ] (선택) verified 배지용 소유권 청구
 
 ## Phase 2 — 검증 강화 ✅ 완료 (2026-09-07)
 
-`npm test`가 실제 명령을 실행하는 6개 테스트가 됐고 선언한 하한 VS Code 1.96.0에서 돈다.
+`npm test`가 실제 명령을 실행하는 8개 테스트가 됐고 선언한 하한 VS Code 1.96.0에서 돈다.
 `verify-extract`의 판정도 케이스별 `expect`+`minLength`로 강화됐다. 상세는
 [plans/REVIEW-vs-tools-20260907-code-audit.md](plans/REVIEW-vs-tools-20260907-code-audit.md) §4.
 
@@ -34,8 +35,8 @@
 
 ## Phase 3 — `engines.vscode` 하한 조정
 
-측정 완료: VS Code 1.96.0 = **Node 20.18.1 / Electron 32.2.6**, 그 위에서 WASM 문서 추출
-테스트가 통과한다. 남은 것은 더 낮은 버전에서 같은 스위트를 돌려보는 것뿐이다.
+측정 완료: VS Code 1.96.0 = **Node 20.18.1 / Electron 32.2.6**, 그 위에서 WASM 추출 3종
+(unpdf·undoc·unhwp)이 확장 호스트 테스트로 통과한다. 남은 것은 더 낮은 버전에서 같은 스위트를 돌려보는 것뿐이다.
 
 - [ ] `.vscode-test.mjs`에 하위 버전(예: 1.82 = Node 18) 지정해 스위트 재실행
 - [ ] 통과한 최소값으로 `engines.vscode` 하향, `@types/vscode`도 **같은 값**으로 고정

@@ -23,8 +23,8 @@
 2. **VS Code 포팅에서 선행 C# 확장의 기능 2개가 소실됐다** — 인코딩 감지·중복 제거.
    신규 미비가 아니라 **회귀**다 → F-04, F-05.
 3. **ROADMAP Phase 3의 미지수였던 “WASM 의존성의 Node 요구”가 측정됐다.**
-   VS Code 1.96.0 = **Node 20.18.1 / Electron 32.2.6**이고, 그 위에서 문서 추출 테스트가
-   통과한다(아래 §4). 이제 `engines` 하한 조정은 추측이 아니라 측정으로 진행할 수 있다.
+   VS Code 1.96.0 = **Node 20.18.1 / Electron 32.2.6**이고, 그 위에서 WASM 추출 3종이
+   모두 통과한다(아래 §4). 이제 `engines` 하한 조정은 추측이 아니라 측정으로 진행할 수 있다.
 
 ---
 
@@ -140,11 +140,12 @@ F-25(`[17.0)`)는 별개다 — 버전 범위 표기법상 콤마가 빠진 형�
 | `npm run compile-tests` (tsc, `@types/vscode` 1.96.0 고정) | 통과 |
 | `npm run compile` (webpack 5.110.3, WASM 3종 번들) | 통과 |
 | `npm run verify-extract` (강화된 판정) | **6/6 PASS** — 케이스별 `expect` + `minLength` 적용 |
-| `npm test` (**VS Code 1.96.0** = 선언한 하한) | **6 passing** — 스텁 1개 → 실제 명령 실행 6개 |
+| `npm test` (**VS Code 1.96.0** = 선언한 하한) | **8 passing** — 스텁 1개 → 실제 명령 실행 8개 (WASM 3종 포함) |
 
 `npm test`가 출력한 실측값: **vscode 1.96.0 · node 20.18.1 · electron 32.2.6**.
 → `@types/node`를 `^22`에서 **`^20.18.1`**(확장 호스트 실제 런타임)로 정정했다.
-→ 문서 추출(WASM) 테스트가 이 위에서 통과했으므로, **Node 20에서 WASM이 동작함이 측정됐다.**
+→ 확장 호스트 테스트가 unpdf·undoc·unhwp **3종 모두**를 이 위에서 태우고 통과했으므로,
+**Node 20에서 WASM 추출이 동작함이 측정됐다**(시스템 Node 24의 `verify-extract` 와 별개).
 
 ### 의존성 최신화 결과
 

@@ -10,10 +10,11 @@
 - 막힌 지점: `ovsx create-namespace iyulab`이 `JyuLab`과 유사하다는 이유로 거부됨.
   이의제기 이슈 [EclipseFdn/open-vsx.org#13066](https://github.com/EclipseFdn/open-vsx.org/issues/13066)
   등록 완료(2026-09-07) → **Eclipse 관리자 응답 대기 중.**
-- ⚠ **게시 대상 산출물이 바뀌었다.** 이번 감사로 런타임 결함 8건을 고쳤으므로
-  `copy-text-selected-files-1.4.0.vsix`는 **더 이상 소스와 같지 않다.**
-  게시하려면 버전을 올리고(1.5.0) 재패키징해야 한다 — HD-01 참조.
-  1.4.0 번호로 재패키징하지 말 것.
+- ⚠ **소스가 산출물보다 앞섰다.** 이번 감사로 런타임 결함 8건을 고쳤으므로
+  `copy-text-selected-files-1.4.0.vsix`는 더 이상 **현재 소스**와 같지 않다.
+  다만 그 파일은 여전히 커밋 `13f49b1`(v1.4.0) 소스와 일치하는 **유효한 산출물**이라
+  그대로 게시할 수 있다 — 폐기 대상이 아니다. 무엇을 게시할지는 HD-01 이 정한다.
+  단, 1.4.0 **번호로 재패키징하지는 말 것**(같은 번호에 다른 내용이 된다).
 - 경위·근거·후속 절차 전문: [issues/TRIAGE-copy-text-selected-files-20260907-open-vsx-publish.md](issues/TRIAGE-copy-text-selected-files-20260907-open-vsx-publish.md) §4-A·§4-B
 
 ## Next
@@ -22,10 +23,10 @@
 [plans/REVIEW-vs-tools-20260907-code-audit.md](plans/REVIEW-vs-tools-20260907-code-audit.md)
 
 Phase 2(검증 강화)는 이번 세션에 **완료**됐다 — `npm test`가 스텁 1개에서 실제 명령을 실행하는
-6개로 바뀌었고, 선언한 하한 VS Code 1.96.0에서 돈다. 이제 다음 둘이 열려 있다.
+8개로 바뀌었고, 선언한 하한 VS Code 1.96.0에서 돈다. 이제 다음 둘이 열려 있다.
 
 1. **`engines.vscode` 하한 조정** (Phase 3). 측정이 끝났다 — 1.96.0 = Node 20.18.1이고
-   그 위에서 WASM 추출 테스트가 통과한다. 다음 단계는 `.vscode-test.mjs`에 더 낮은 버전
+   그 위에서 WASM 추출 테스트(unpdf·undoc·unhwp 3종)가 통과한다. 다음 단계는 `.vscode-test.mjs`에 더 낮은 버전
    (예: 1.82 = Node 18)을 넣어 같은 스위트를 돌리는 것. 통과하면 그 값으로 `engines.vscode`와
    `@types/vscode`를 함께 낮춘다. autonomous-eligible.
 2. **검증 워크플로 신설** (Phase 4에서 분리). lint/build/test/verify-extract를 CI로 올린다.
@@ -33,15 +34,18 @@ Phase 2(검증 강화)는 이번 세션에 **완료**됐다 — `npm test`가 �
 
 ## Waiting on you
 
-### HD-01 v1.5.0 릴리스 시점 (이전 HD-01 대체)
+### HD-01 무엇을 언제 게시할지 (선택지 3개)
 
-이전 쟁점은 "1.4.0을 지금 게시할지, Phase 3 뒤에 묶을지"였다. 이번 감사로 전제가 바뀌었다 —
-소스에는 이제 **사용자에게 보이는 결함 수정 8건**이 들어 있고(워크스페이스 밖 파일 무시,
-멀티루트 트리 오류, 심링크 무한 재귀, 인코딩 깨짐, 중복 복사, WASM 누수, Dockerfile 미인식,
-Windows 경로 구분자), 이는 라이선스 메타데이터 정정과는 급이 다르다.
+이전 쟁점("1.4.0을 지금 게시할지, Phase 3 뒤로 묶을지")은 그대로 살아 있고, 감사가 선택지를
+하나 더했다. 소스에는 이제 **사용자에게 보이는 결함 수정 8건**이 있다(워크스페이스 밖 파일
+무시, 멀티루트 트리 오류, 심링크 무한 재귀, 인코딩 깨짐, 중복 복사, WASM 누수, Dockerfile
+미인식, Windows 경로 구분자) — 라이선스 메타데이터 정정과는 급이 다르다.
 
-- 지금 게시 → 버전 1.5.0으로 올리고 재패키징(`npm run package`) 후 Marketplace 게시.
-- Phase 3까지 대기 → `engines` 하향까지 한 번에. 대신 위 8건이 그동안 사용자에게 안 간다.
+- **(a) 지금 1.4.0 게시** — 기존 `.vsix`(커밋 `13f49b1` 소스와 일치)를 그대로 올린다.
+  공개 노출 중인 LICENSE 결함 정정이 즉시 전달된다. 결함 수정 8건은 1.5.0으로 뒤따른다.
+- **(b) 지금 1.5.0 게시** — 버전을 올리고 `npm run package`로 재패키징해 한 번에 전달한다.
+  게시 횟수가 1회로 줄고, 라이선스 정정도 함께 나간다.
+- **(c) Phase 3 뒤 1.5.0** — `engines` 하향까지 묶는다. 그동안 위 8건이 사용자에게 가지 않는다.
 
 ### HD-02 Open VSX 네임스페이스 `iyulab` (변동 없음)
 
@@ -90,10 +94,11 @@ Windows 경로 구분자), 이는 라이선스 메타데이터 정정과는 급�
 - **lint**: 통과 (ESLint 10 flat config, 오류 0)
 - **build**: 통과 — webpack 5.110.3, WASM 3종 번들 확인
 - **verify-extract**: **6/6 PASS** — 판정이 `length>0`에서 케이스별 `expect`+`minLength`로 강화됨
-- **`npm test`**: **6 passing** — VS Code **1.96.0**(선언한 하한)에서 실행. 스텁이 아니라
-  실제 명령(`copyFilesContent`)을 호출해 클립보드 산출물을 검증한다.
+- **`npm test`**: **8 passing** — VS Code **1.96.0**(선언한 하한)에서 실행. 스텁이 아니라
+  실제 명령(`copyFilesContent`)을 호출해 클립보드 산출물을 검증하고, WASM 3종을 모두 태운다.
   실측 출력: `vscode 1.96.0 · node 20.18.1 · electron 32.2.6`
 - **패키징**: `npx vsce package` 드라이런 성공(16 files, 2.47MB, WASM 3종 포함).
-  ⚠ 리포의 `copy-text-selected-files-1.4.0.vsix`는 **낡았다** — 소스가 앞서 있다.
+  리포의 `copy-text-selected-files-1.4.0.vsix`는 v1.4.0 소스와 일치하는 유효한 산출물이다
+  (현재 소스보다 뒤졌을 뿐이다 — HD-01).
 - **npm audit**: 잔여 4건 전부 devDependency(`test-cli`→`mocha`). 해소 경로가 다운그레이드뿐이라
   적용하지 않음. 배포 번들에는 포함되지 않는다.
