@@ -8,7 +8,8 @@
     "url": "https://github.com/iyulab/vs-tools"
   },
   "icon": "logo_128.png",
-  "version": "1.3.0",
+  "version": "1.4.0",
+  "license": "MIT",
   "engines": {
     "vscode": "^1.96.0"
   },
@@ -81,9 +82,9 @@
     "webpack-cli": "^7.2.1"
   },
   "dependencies": {
-    "@iyulab/undoc": "^0.5.3",
-    "@iyulab/unhwp": "^0.5.3",
-    "@iyulab/unpdf": "^0.7.1",
+    "@iyulab/undoc": "^0.9.0",
+    "@iyulab/unhwp": "^0.9.1",
+    "@iyulab/unpdf": "^0.17.0",
     "mime-types": "^3.0.2"
   }
 }
