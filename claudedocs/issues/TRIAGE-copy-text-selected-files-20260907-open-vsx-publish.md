@@ -136,6 +136,93 @@ Node 18 동작을 증명하지 못한다.
 `verify-extract`가 "비어있지 않음"만 검사하기 때문에 6/6 PASS로 통과해 왔다 —
 **검증 스크립트가 이 결함을 가리고 있다.** 별도 이슈로 분리 필요(→ §6.6).
 
+## 4-B. A안 이의제기 — 실행 절차 (2026-09-07 조사)
+
+### 적용 옵션 판정: **Option 1 (VS Code Publisher with Repo)** — 가장 강한 경로
+
+템플릿은 Option 1~4를 제시하고 "1번부터 검토하라"고 지시한다. 우리는 1번에 그대로 해당한다.
+
+| 템플릿 요구 | 실측 확인 |
+|---|---|
+| 네임스페이스가 Open VSX에서 아직 소유되지 않음 | `GET /api/-/namespace/iyulab` → 404 ✓ |
+| 요청 GitHub ID가 12개월 이상 공개 이력 | `birdnamoo`, 2019-07-01 생성 ✓ |
+| 네임스페이스가 Marketplace 퍼블리셔 계정이기도 함 | `marketplace.visualstudio.com/publishers/iyulab` → 200 ✓ |
+| 거기 게시된 확장의 `package.json`에 repo가 명시됨 | `iyulab.copy-text-selected-files` → `github.com/iyulab/vs-tools` ✓ |
+| **하위 선택**: 확장 repo가 요청 GitHub ID와 같은 org 소유 | `iyulab/vs-tools` owner=`iyulab`(Organization), `birdnamoo`는 해당 org 멤버 ✓ |
+
+⇒ **Option 1 + 첫 번째 하위 선택**에 체크. 커밋 URL 제출은 필수가 아니지만, 근거를 두껍게
+하려면 함께 넣는다 — 푸시된 커밋이 GitHub에서 `birdnamoo`로 귀속됨을 확인했다
+(`769da4f`, `author.login = birdnamoo`).
+
+### 제출 위치·형식
+
+- 리포: `EclipseFdn/open-vsx.org` → New issue → 템플릿 **`Claim namespace ownership`**
+- 템플릿 기본 제목은 `Claiming namespace [name]`이나, **유사성 차단 건은 선례가 일관되게
+  상황을 제목에 드러낸다** — 관리자가 admin 생성이 필요한 건임을 즉시 알아본다:
+  `Namespace request: iyulab (similarity check blocks against JyuLab)`
+- 자동 라벨: `namespace`, `operations`
+
+### 본문 초안 (미게시 — 사람 게이트)
+
+```markdown
+**Request:** Please create (or allow creation of) the namespace `iyulab`.
+
+**What happens:** `ovsx create-namespace iyulab` is rejected by the namespace similarity check:
+
+> Namespace name 'iyulab' is too similar to existing namespace(s): JyuLab.
+> Please choose a more distinct name to avoid confusion.
+
+**Why the exact name matters:** `iyulab` is our established publisher identity on the
+Visual Studio Marketplace, where we have published
+[`iyulab.copy-text-selected-files`](https://marketplace.visualstudio.com/items?itemName=iyulab.copy-text-selected-files)
+since March 2024. We are adding an Open VSX listing at the request of a user who needs the
+extension in VS Code forks. Keeping the identical publisher and extension ID across both
+registries is what makes the two listings the same extension for users, editor configuration,
+upgrade tracking, and release automation. A different namespace would fork the extension's
+identity between registries.
+
+**No relation to JyuLab:** the existing `JyuLab` namespace currently has no published
+extensions and is unverified. We have no affiliation with it and no intent to trade on or
+imitate that name. The collision appears to come from the visual similarity of uppercase `J`
+and lowercase `i`.
+
+**Account details:** GitHub ID `birdnamoo`, a member of the `iyulab` GitHub organization,
+which owns the extension's source repository at https://github.com/iyulab/vs-tools.
+Publisher Agreement signed and an access token generated.
+
+Happy to provide any further ownership evidence in whichever form you prefer.
+```
+
+**템플릿 필드 입력값**
+
+| 필드 | 값 |
+|---|---|
+| Namespace | `iyulab` |
+| Ownership | ☑ not currently owned |
+| Account Age | ☑ 12개월 이상 |
+| Option 1 — VS Code Publisher with Repo | ☑ |
+| └ 하위 선택 | ☑ 확장 repo가 같은 org 소유 |
+| Claim evidence | `https://github.com/iyulab/vs-tools` (owner: `iyulab` org, `birdnamoo`가 멤버) + 귀속 확인용 커밋 `https://github.com/iyulab/vs-tools/commit/769da4f972e4c29b748118ea058f0f7fed1574e5` |
+
+### 이후 흐름 (선례 기준)
+
+1. 관리자가 admin 인터페이스에서 네임스페이스를 **생성**해 준다 — 유사성 검사는 "필요 여부"가
+   아니라 "활성화 여부"만 보고 걸리는 것이라 관리자 우회가 정상 처리 경로다(#12681 코멘트).
+2. 이어서 **Marketplace 퍼블리셔 소유 확인**을 요구할 수 있다. Option 1로 신청했으므로 org 소유
+   증거로 끝날 가능성이 높지만, 추가 확인을 요청받으면 선례에서 쓰인 방법은:
+   - `iyulab.com` DNS TXT 레코드에 이 이슈 URL 기재
+   - `openvsx@eclipse-foundation.org`로 `@iyulab.com` 주소에서 메일 발송
+   - Marketplace 퍼블리셔에 Open VSX 관리자 ID
+     `46461f8e-a0a8-6de8-9186-8ac72e28656d`를 **임시 Reader**로 초대 → 확인 후 **반드시 제거**
+3. 네임스페이스가 생기면 곧바로 게시 가능:
+   `OVSX_PAT=<token> npx ovsx publish copy-text-selected-files-1.4.0.vsix`
+4. 같은 .vsix를 Marketplace에도:
+   `npx @vscode/vsce publish --packagePath copy-text-selected-files-1.4.0.vsix`
+5. verified 배지가 필요하면 별건으로 소유권 청구.
+
+**주의**: 선례 #12681 코멘트에 등장하는 관리자 ID(`9f9ebf84-…`)와 현재 템플릿의 ID
+(`46461f8e-…`)가 다르다. **템플릿에 적힌 값을 쓴다** — 코멘트는 그 시점의 담당자 값이다.
+
 ## 5. 실행 계획
 
 **선행 (배포 전 반드시)**
