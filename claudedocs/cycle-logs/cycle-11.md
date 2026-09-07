@@ -74,9 +74,13 @@ npm run package         → copy-text-selected-files-1.7.0.vsix (15 files, 2.43 
   뺄 것이 있으면 편집기에 이미 있는 자리에 적으면 되고, 그 설정은 탐색기·검색에도 함께 듣는다.
 - **인정할 트레이드오프**: `out`·`dist`·`build` 는 어느 편집기 기본값에도 없어 이제 기본으로
   **포함된다**. `.venv`·`.idea` 처럼 기본값이 잡지 않는 숨김 디렉터리도 마찬가지다. 이것은
-  결함이 아니라 위임의 귀결이다 — 편집기의 "Find in Files" 도 정확히 같게 동작한다. 총량
+  결함이 아니라 위임의 귀결이다. 총량
   상한과 누락 보고가 완충하고, 되돌리는 자리는 `search.exclude` 한 곳이다. CHANGELOG·README 에
   명시했다.
+  <sub>**정정**(cycle-18 마감 시점): 이 문단은 처음에 "편집기의 Find in Files 도 정확히 같게
+  동작한다"고 적었으나 **사실이 아니다** — `search.useIgnoreFiles` 기본값이 `true` 라 검색은
+  `.gitignore` 대상을 건너뛴다. 우리 구현은 `.gitignore` 를 보지 않으므로 두 동작은 다르다.
+  이 결정을 지지하는 근거는 "탐색기에 보이는 것을 말없이 빼지 않는다" 하나이며, 그것으로 충분하다.</sub>
 - **Philosophy drift**: 없음. 오히려 줄었다 — 편집기가 이미 소유한 개념의 재구현을 걷어냈다.
 - **Roadmap impact**: (a) HD-05 항목 종결. (b) minimatch 9 고정이 새 「알려진 미해결」 1건.
 - **발견한 중복**: `languageExtensions.ts` 의 `EXCLUDED_PATTERNS`(`.DS_Store`·`Thumbs.db`)가

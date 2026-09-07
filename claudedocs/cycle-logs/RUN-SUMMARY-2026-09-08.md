@@ -107,7 +107,9 @@ cycle-17 의 "잘못된 glob" 테스트는 방어 코드를 한 줄도 지나지
 
 **사용자에게 보이는 동작 변경 중 확인이 필요한 것**:
 `out`·`dist`·`build` 가 이제 폴더 복사에 **기본 포함된다**. 어느 편집기 기본값도 이들을 숨기지
-않기 때문이고, 편집기의 "Find in Files" 와 같은 동작이다. 총량 상한(20 MiB)과 누락 보고가
+않기 때문이다. (검색과 같은 동작이라고는 말할 수 없다 — `search.useIgnoreFiles` 기본값 때문에
+Find in Files 는 `.gitignore` 대상을 건너뛰지만 이 구현은 `.gitignore` 를 보지 않는다. 근거는
+"탐색기에 보이는 것을 말없이 빼지 않는다" 하나다.) 총량 상한(20 MiB)과 누락 보고가
 완충하며, 되돌리는 자리는 사용자의 `search.exclude` 한 곳이다. CHANGELOG·README 에 명시했다.
 
 직전 런의 D-01~D-21 은 [RUN-SUMMARY-2026-09-07.md](RUN-SUMMARY-2026-09-07.md) §3 에 있고
