@@ -4,6 +4,40 @@ All notable changes to the "copy-text-selected-files" extension will be document
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [Unreleased]
+
+### Fixed
+
+- Files outside any workspace folder were silently skipped. They are now copied, with paths
+  relative to their own folder.
+- With a multi-root workspace, the "File Structure" tree mixed paths from different roots and
+  could show directories that do not exist. Each root now gets its own tree.
+- Copying a directory that contained a circular symbolic link recursed until the extension host
+  ran out of stack. Symbolic links are no longer followed.
+- Files that are not valid UTF-8 (for example CP949/EUC-KR sources) were copied as replacement
+  characters. Such files are now decoded through the editor, honouring `files.encoding` and
+  `files.autoGuessEncoding`, so the clipboard matches what the editor shows.
+- Selecting a folder together with a file inside it copied that file twice.
+- Extracted documents leaked WebAssembly memory: every PDF/Office/HWP parse kept its handle
+  alive for the lifetime of the window.
+- `Dockerfile`, `Makefile` and other extension-less files were never recognised as text.
+- Paths in the copied headers used backslashes on Windows; Markdown output now always uses `/`.
+
+### Added
+
+- A damaged PDF that parses with missing pages is now reported instead of being copied as if
+  it were complete.
+- Progress reporting with cancellation while files are being read and extracted.
+- More recognised formats: PowerShell, Batch, TOML, INI, Vue, Svelte, Protobuf, Terraform,
+  Makefile, and MSBuild/VSIX XML files (`.csproj`, `.props`, `.targets`, `.vsct`, …).
+
+### Changed
+
+- Skipped and failed files are now reported once at the end of a copy instead of one dialog per
+  file.
+- Invoked from the keyboard with no explorer selection, the command now copies the active editor
+  rather than every visible editor.
+
 ## [1.4.0]
 
 - Updated the document extraction engines (`@iyulab/unpdf`, `@iyulab/undoc`, `@iyulab/unhwp`).
@@ -19,6 +53,6 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
   - Document size limit raised to 20 MB (text files remain 3 MB).
 - Build now uses webpack (bundles the WASM modules into the extension).
 
-## [Unreleased]
+## [1.0.0]
 
 - Initial release

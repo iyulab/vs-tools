@@ -6,6 +6,8 @@ import { BinaryDetector } from './binaryDetector';
 interface LanguageConfig {
   extensions: string[];
   mimeTypes: string[];
+  // 확장자가 없는 파일(Dockerfile, Makefile 등)은 basename 으로 매칭한다.
+  filenames?: string[];
 }
 
 interface LanguageExtensionsType {
@@ -19,7 +21,7 @@ export const languageExtensions: LanguageExtensionsType = {
     mimeTypes: ['application/typescript', 'text/typescript']
   },
   javascript: {
-    extensions: ['.js', '.jsx', '.mjs'],
+    extensions: ['.js', '.jsx', '.mjs', '.cjs'],
     mimeTypes: ['application/javascript', 'text/javascript', 'application/x-javascript', 'application/ecmascript']
   },
   python: {
@@ -79,11 +81,12 @@ export const languageExtensions: LanguageExtensionsType = {
     mimeTypes: ['text/x-less']
   },
   xml: {
-    extensions: ['.xml', '.xsd', '.xsl', '.xslt'],
+    extensions: ['.xml', '.xsd', '.xsl', '.xslt', '.csproj', '.props', '.targets',
+                 '.vsct', '.vsixmanifest', '.resx', '.config', '.plist'],
     mimeTypes: ['text/xml', 'application/xml']
   },
   json: {
-    extensions: ['.json'],
+    extensions: ['.json', '.jsonc', '.json5'],
     mimeTypes: ['application/json']
   },
   yaml: {
@@ -98,6 +101,43 @@ export const languageExtensions: LanguageExtensionsType = {
     extensions: ['.sh', '.bash', '.zsh', '.fish'],
     mimeTypes: ['text/x-shellscript', 'application/x-sh']
   },
+  powershell: {
+    extensions: ['.ps1', '.psm1', '.psd1'],
+    mimeTypes: ['application/x-powershell']
+  },
+  bat: {
+    extensions: ['.bat', '.cmd'],
+    mimeTypes: []
+  },
+  toml: {
+    extensions: ['.toml'],
+    mimeTypes: ['application/toml']
+  },
+  ini: {
+    extensions: ['.ini', '.cfg', '.conf', '.editorconfig'],
+    mimeTypes: []
+  },
+  vue: {
+    extensions: ['.vue'],
+    mimeTypes: []
+  },
+  svelte: {
+    extensions: ['.svelte'],
+    mimeTypes: []
+  },
+  proto: {
+    extensions: ['.proto'],
+    mimeTypes: []
+  },
+  terraform: {
+    extensions: ['.tf', '.tfvars'],
+    mimeTypes: []
+  },
+  makefile: {
+    extensions: ['.mk'],
+    filenames: ['makefile', 'gnumakefile'],
+    mimeTypes: ['text/x-makefile']
+  },
   sql: {
     extensions: ['.sql'],
     mimeTypes: ['text/x-sql', 'application/x-sql']
@@ -107,7 +147,8 @@ export const languageExtensions: LanguageExtensionsType = {
     mimeTypes: ['application/graphql']
   },
   dockerfile: {
-    extensions: ['dockerfile', '.dockerfile'],
+    extensions: ['.dockerfile'],
+    filenames: ['dockerfile', 'containerfile'],
     mimeTypes: ['text/x-dockerfile']
   },
   plaintext: {
@@ -133,13 +174,20 @@ export function getFileFormat(filePath: string): string | null {
 
   const extension = path.extname(filePath).toLowerCase();
 
-  // 2. 알려진 언어 확장자 체크
+  // 2. 확장자가 없는 알려진 파일명 체크 (Dockerfile, Makefile 등)
+  //    path.extname('Dockerfile') 은 빈 문자열이라 확장자 경로로는 절대 매치되지 않는다.
+  const knownFilename = getLanguageFromFilename(path.basename(filePath));
+  if (knownFilename) {
+    return knownFilename;
+  }
+
+  // 3. 알려진 언어 확장자 체크
   const knownLanguage = getLanguageFromExtension(extension);
   if (knownLanguage) {
     return knownLanguage;
   }
 
-  // 3. MIME 타입으로 텍스트 파일 여부 확인
+  // 4. MIME 타입으로 텍스트 파일 여부 확인
   const mimeType = mime.lookup(filePath);
   if (mimeType) {
     // text/* 타입이거나 알려진 텍스트 기반 MIME 타입인 경우
@@ -149,7 +197,7 @@ export function getFileFormat(filePath: string): string | null {
     }
   }
 
-  // 4. 알 수 없는 형식의 경우 바이너리 검사
+  // 5. 알 수 없는 형식의 경우 바이너리 검사
   if (!BinaryDetector.isFileBinary(filePath)) {
     // 바이너리가 아닌 경우 확장자를 형식으로 사용
     return extension.startsWith('.') ? extension.slice(1) : extension;
@@ -165,6 +213,19 @@ export function getFileFormat(filePath: string): string | null {
 function getLanguageFromExtension(extension: string): string | null {
   for (const [language, config] of Object.entries(languageExtensions)) {
     if (config.extensions.includes(extension.toLowerCase())) {
+      return language;
+    }
+  }
+  return null;
+}
+
+/**
+ * 확장자가 없는 알려진 파일명에서 언어 찾기
+ */
+function getLanguageFromFilename(fileName: string): string | null {
+  const lowered = fileName.toLowerCase();
+  for (const [language, config] of Object.entries(languageExtensions)) {
+    if (config.filenames?.includes(lowered)) {
       return language;
     }
   }

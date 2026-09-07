@@ -26,10 +26,11 @@ This is useful for easy pasting into GPT and querying them.
 
 ### Smart Features
 - **File Structure**: Automatically generates a tree structure for multiple files
-- **File Filtering**: Supports 16+ programming languages and intelligently detects text files
-- **Size Limit**: Files larger than 3MB are automatically skipped with a warning
+- **File Filtering**: Recognises 30+ languages and formats, and falls back to content analysis for anything else
+- **Encoding**: Files that are not valid UTF-8 are decoded through the editor, so the copy matches what you see. Legacy encodings (CP949, Shift_JIS, …) are detected when `files.autoGuessEncoding` is enabled, or you can set `files.encoding` for the workspace
+- **Size Limit**: Text files larger than 3MB and documents larger than 20MB are skipped, reported once at the end
 - **Directory Filtering**: Excludes hidden files and common build directories (node_modules, out, dist, build)
-- **Progress Feedback**: Shows the number of files processed ("5 files copied to clipboard!")
+- **Progress Feedback**: Shows progress while reading, can be cancelled, and reports the number of files processed ("5 files copied to clipboard!")
 
 ## Examples
 
@@ -134,10 +135,10 @@ export function formatDate(date) {
 The extension intelligently detects and processes text-based files:
 
 - **Programming Languages**: TypeScript, JavaScript, Python, Java, C/C++, C#, Go, Rust, Ruby, PHP, Swift, Kotlin
-- **Web Technologies**: HTML, CSS, SCSS, Less
-- **Data Formats**: JSON, YAML, XML, GraphQL
+- **Web Technologies**: HTML, CSS, SCSS, Less, Vue, Svelte
+- **Data Formats**: JSON, YAML, TOML, INI, XML (including `.csproj`, `.props`, `.targets`, `.resx`), GraphQL, Protobuf
 - **Documentation**: Markdown, Plain Text
-- **Scripts**: Shell scripts, SQL, Dockerfile
+- **Scripts**: Shell scripts, PowerShell, Batch, SQL, Dockerfile, Makefile, Terraform
 - **Documents (extracted to Markdown)**: PDF, Word (DOCX), Excel (XLSX), PowerPoint (PPTX), HWP, HWPX
 - **Binary Detection**: Automatically skips other binary files using smart content analysis
 
@@ -145,5 +146,5 @@ The extension intelligently detects and processes text-based files:
 
 1. Open Visual Studio Code.
 2. Press `Ctrl+P` to open the Quick Open dialog.
-3. Type `ext install copy-text-selected-files` and search for the extension.
+3. Type `ext install iyulab.copy-text-selected-files` and press Enter.
 4. Click on Install and then on Enable.

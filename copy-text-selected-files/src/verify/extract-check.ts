@@ -7,32 +7,51 @@ import { extractDocument, isDocumentFile } from "../documentExtractors";
 
 const FIXTURE_DIR = path.resolve(__dirname, "../../test-files");
 
-const CASES: { file: string; expect?: string }[] = [
-  { file: "sample.pdf" },
-  { file: "sample.docx" },
-  { file: "sample.xlsx" },
-  { file: "sample.pptx" },
-  { file: "sample.hwp" },
-  { file: "sample.hwpx" },
+// minLength·expect 는 2026-09-07 실측값이다. "비어있지 않음"만 보면 8자짜리 회귀도 통과하므로
+// 케이스마다 기대 문자열과 최소 길이를 함께 고정한다.
+//
+// ⚠ sample.hwp / sample.hwpx 는 픽스처 자체가 사실상 비어 있다 — 원본의 본문이 각각
+// 10자("Google")·34자(2개 텍스트런)뿐이라 실측했다. 추출기 결함이 아니라 샘플 결함이며,
+// 이 두 케이스는 회귀 감지용 하한일 뿐 추출 품질을 보증하지 않는다.
+interface ExtractCase {
+  file: string;
+  expect: string;
+  minLength: number;
+}
+
+const CASES: ExtractCase[] = [
+  { file: "sample.pdf", expect: "Lorem ipsum dolor sit amet", minLength: 500 },
+  { file: "sample.docx", expect: "시 험 합 의 서", minLength: 9000 },
+  { file: "sample.xlsx", expect: "INVOICE", minLength: 3000 },
+  { file: "sample.pptx", expect: "인천교통공사", minLength: 2000 },
+  { file: "sample.hwp", expect: "Google", minLength: 6 },
+  { file: "sample.hwpx", expect: "한글과컴퓨터", minLength: 30 },
 ];
 
 async function main(): Promise<void> {
   let failures = 0;
 
-  for (const { file, expect } of CASES) {
+  for (const { file, expect, minLength } of CASES) {
     const full = path.join(FIXTURE_DIR, file);
     try {
       if (!isDocumentFile(full)) {
         throw new Error("isDocumentFile returned false");
       }
-      const md = await extractDocument(full);
-      const ok = typeof md === "string" && md.trim().length > 0 &&
-        (expect ? md.includes(expect) : true);
-      if (!ok) {
-        throw new Error(`empty or unexpected output (len=${md?.length ?? 0})`);
+      const { markdown, warning } = await extractDocument(full);
+      if (typeof markdown !== "string") {
+        throw new Error("extractDocument did not return a string");
       }
-      const preview = md.trim().slice(0, 60).replace(/\s+/g, " ");
-      console.log(`PASS  ${file.padEnd(14)} ${md.length} chars  | ${preview}...`);
+      if (markdown.trim().length < minLength) {
+        throw new Error(`too short: ${markdown.trim().length} chars < ${minLength} expected`);
+      }
+      if (!markdown.includes(expect)) {
+        throw new Error(`expected text not found: ${JSON.stringify(expect)}`);
+      }
+      if (warning) {
+        throw new Error(`parser reported incomplete extraction: ${warning}`);
+      }
+      const preview = markdown.trim().slice(0, 60).replace(/\s+/g, " ");
+      console.log(`PASS  ${file.padEnd(14)} ${markdown.length} chars  | ${preview}...`);
     } catch (err) {
       failures++;
       console.error(`FAIL  ${file.padEnd(14)} ${err instanceof Error ? err.message : err}`);

@@ -13,45 +13,53 @@ export class BinaryDetector {
     12    // FF (폼 피드)
   ]);
 
+  // key: `${경로}:${size}:${mtimeMs}` — 파일이 바뀌면 캐시가 자동으로 무효화된다.
   private static mimeCache = new Map<string, boolean>();
 
   /**
    * 파일이 바이너리인지 검사
    */
   static isFileBinary(filePath: string): boolean {
+    const key = this.cacheKey(filePath);
+
     // 캐시된 결과 확인
-    const cached = this.mimeCache.get(filePath);
+    const cached = key !== null ? this.mimeCache.get(key) : undefined;
     if (cached !== undefined) {
       return cached;
     }
 
-    let result = false;
-
     try {
       // 파일의 처음 8KB를 읽어서 바이너리 여부 확인
       const fd = fs.openSync(filePath, 'r');
+      let bytesRead: number;
       const buffer = Buffer.alloc(this.BUFFER_SIZE);
-      const bytesRead = fs.readSync(fd, buffer, 0, this.BUFFER_SIZE, 0);
-      fs.closeSync(fd);
+      try {
+        bytesRead = fs.readSync(fd, buffer, 0, this.BUFFER_SIZE, 0);
+      } finally {
+        fs.closeSync(fd);
+      }
 
       // 실제로 읽은 부분만 검사
-      const slice = buffer.slice(0, bytesRead);
-      result = this.containsBinaryContent(slice);
+      const result = this.containsBinaryContent(buffer.subarray(0, bytesRead));
 
       // 결과 캐시
-      this.updateCache(filePath, result);
-      
+      if (key !== null) {
+        this.updateCache(key, result);
+      }
+      return result;
     } catch (error) {
       console.error(`Error checking binary content for ${filePath}:`, error);
-      // 읽기 오류 발생 시 안전하게 바이너리로 처리
-      result = true;
+      // 읽기 오류 발생 시 안전하게 바이너리로 처리 (캐시하지 않는다 — 일시적 오류일 수 있다)
+      return true;
     }
-
-    return result;
   }
 
   /**
-   * 버퍼의 내용이 바이너리인지 검사
+   * 버퍼의 내용이 바이너리인지 검사.
+   *
+   * NUL 바이트와 허용되지 않는 제어 문자의 밀도만 본다. 상위 비트가 선 바이트를
+   * 바이너리로 단정하지 않는다 — CP949/EUC-KR 같은 레거시 인코딩의 한국어 텍스트가
+   * 0xF8~0xFE 를 정상적으로 사용하므로, 그런 규칙은 텍스트 파일을 걸러낸다.
    */
   private static containsBinaryContent(buffer: Buffer): boolean {
     let nullCount = 0;
@@ -60,7 +68,7 @@ export class BinaryDetector {
 
     for (let i = 0; i < totalBytes; i++) {
       const byte = buffer[i];
-      
+
       // NULL 바이트 검사
       if (byte === 0) {
         nullCount++;
@@ -68,7 +76,7 @@ export class BinaryDetector {
           return true;
         }
       }
-      
+
       // 허용되지 않는 제어 문자 검사
       if (byte < 32 && !this.ALLOWED_CONTROL_CHARS.has(byte)) {
         controlCount++;
@@ -76,22 +84,26 @@ export class BinaryDetector {
           return true;
         }
       }
-      
-      // UTF-8 이진수 체크 (잘못된 UTF-8 시퀀스)
-      if ((byte & 0xF8) === 0xF8) {
-        return true;
-      }
     }
 
     return false;
   }
 
+  private static cacheKey(filePath: string): string | null {
+    try {
+      const stats = fs.statSync(filePath);
+      return `${filePath}:${stats.size}:${stats.mtimeMs}`;
+    } catch {
+      return null;
+    }
+  }
+
   /**
    * 캐시 업데이트 및 관리
    */
-  private static updateCache(filePath: string, result: boolean): void {
-    this.mimeCache.set(filePath, result);
-    
+  private static updateCache(key: string, result: boolean): void {
+    this.mimeCache.set(key, result);
+
     // 캐시 크기 제한 (1000개 초과시 200개 제거)
     if (this.mimeCache.size > 1000) {
       const keys = Array.from(this.mimeCache.keys());

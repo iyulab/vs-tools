@@ -9,7 +9,10 @@ const MAX_DOCUMENT_SIZE = 20 * 1024 * 1024; // 20 MB (PDF/Office/HWP 문서, 원
 
 interface FileProcessingResult {
   content: string;
+  // markdown 산출물에 실릴 경로. 항상 '/' 구분자를 쓴다.
   relativePath: string;
+  // 이 파일의 경로를 해석한 기준 루트. 멀티루트 워크스페이스에서 파일마다 다를 수 있다.
+  basePath: string;
   language: string;
   // 'text': 코드/텍스트 파일 → 코드펜스로 감쌈
   // 'document': 추출된 markdown → 펜스 없이 그대로 삽입
@@ -23,58 +26,116 @@ interface FileTreeNode {
   children: FileTreeNode[];
 }
 
-async function getSelectedFiles(): Promise<vscode.Uri[]> {
-  const visibleTextEditors = vscode.window.visibleTextEditors;
-  if (visibleTextEditors.length > 0) {
-    return visibleTextEditors.map(editor => editor.document.uri);
-  }
+/** 한 번의 명령 실행 동안 모인 알림. 파일마다 팝업을 띄우지 않고 끝에 한 번만 보고한다. */
+interface RunNotices {
+  skippedLarge: string[];
+  failedDocuments: string[];
+  incompleteDocuments: string[];
+}
 
+function createNotices(): RunNotices {
+  return { skippedLarge: [], failedDocuments: [], incompleteDocuments: [] };
+}
+
+async function getSelectedFiles(): Promise<vscode.Uri[]> {
+  // 키보드 단축키로 호출되면 인자가 없다. 포커스가 있는 편집기가 사용자의 의도에 가장 가깝고,
+  // 활성 편집기가 없을 때에만 보이는 편집기 전체로 넓힌다.
   const activeTextEditor = vscode.window.activeTextEditor;
   if (activeTextEditor) {
     return [activeTextEditor.document.uri];
   }
 
+  const visibleTextEditors = vscode.window.visibleTextEditors;
+  if (visibleTextEditors.length > 0) {
+    return visibleTextEditors.map(editor => editor.document.uri);
+  }
+
   throw new Error("No files selected or open in editor");
 }
 
-function checkFileSize(filePath: string, limit: number): boolean {
+function checkFileSize(filePath: string, limit: number, notices: RunNotices): boolean {
   const fileStats = fs.statSync(filePath);
   if (fileStats.size > limit) {
-    vscode.window.showWarningMessage(`Skipped large file: ${filePath}`);
+    notices.skippedLarge.push(filePath);
     return false;
   }
   return true;
 }
 
-async function processFile(filePath: string, basePath: string): Promise<FileProcessingResult | null> {
-  const relativePath = path.relative(basePath, filePath);
+/**
+ * 파일의 기준 루트를 정한다.
+ * 워크스페이스 밖의 파일도 복사 대상이다 — 그 경우 파일이 있는 디렉터리를 기준으로 삼는다.
+ */
+function resolveBasePath(uri: vscode.Uri): string {
+  const workspaceFolder = vscode.workspace.getWorkspaceFolder(uri);
+  if (workspaceFolder) {
+    return workspaceFolder.uri.fsPath;
+  }
+  return fs.statSync(uri.fsPath).isDirectory() ? uri.fsPath : path.dirname(uri.fsPath);
+}
+
+/** markdown 산출물의 경로 구분자는 플랫폼과 무관하게 '/' 다. */
+function toPosixPath(relativePath: string): string {
+  return relativePath.split(path.sep).join("/");
+}
+
+/**
+ * 텍스트 파일을 읽는다.
+ *
+ * UTF-8 로 먼저 시도하고, 유효한 UTF-8 이 아니면 VS Code 에 디코딩을 위임한다 —
+ * `files.encoding`·`files.autoGuessEncoding` 설정을 존중하므로, 편집기에서 보이는 그대로가
+ * 클립보드에 담긴다. (CP949/EUC-KR 로 저장된 파일이 깨져 복사되던 문제.)
+ */
+async function readTextFile(filePath: string): Promise<string> {
+  const buffer = await fs.promises.readFile(filePath);
+  try {
+    return stripBom(new TextDecoder("utf-8", { fatal: true }).decode(buffer));
+  } catch {
+    const document = await vscode.workspace.openTextDocument(vscode.Uri.file(filePath));
+    return stripBom(document.getText());
+  }
+}
+
+function stripBom(text: string): string {
+  return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+}
+
+async function processFile(
+  filePath: string,
+  basePath: string,
+  notices: RunNotices
+): Promise<FileProcessingResult | null> {
+  const relativePath = toPosixPath(path.relative(basePath, filePath));
 
   // 1. 문서 형식(PDF/Office/HWP) → WASM 으로 markdown 추출
   if (isDocumentFile(filePath)) {
     try {
-      if (!checkFileSize(filePath, MAX_DOCUMENT_SIZE)) {
+      if (!checkFileSize(filePath, MAX_DOCUMENT_SIZE, notices)) {
         return null;
       }
-      const content = await extractDocument(filePath);
-      return { content, relativePath, language: "markdown", kind: "document" };
+      const { markdown, warning } = await extractDocument(filePath);
+      if (warning) {
+        notices.incompleteDocuments.push(`${relativePath} (${warning})`);
+      }
+      return { content: markdown, relativePath, basePath, language: "markdown", kind: "document" };
     } catch (error) {
       console.error(`Error extracting document ${filePath}:`, error);
-      vscode.window.showWarningMessage(`Failed to extract document: ${filePath}`);
+      notices.failedDocuments.push(filePath);
       return null;
     }
   }
 
-  // 2. 텍스트/코드 파일 → UTF-8 로 읽어 코드펜스로 감쌈
+  // 2. 텍스트/코드 파일 → 코드펜스로 감쌈
   try {
-    if (!checkFileSize(filePath, MAX_FILE_SIZE)) {
+    if (!checkFileSize(filePath, MAX_FILE_SIZE, notices)) {
       return null;
     }
     const format = getFileFormat(filePath);
     if (format === null) {
       return null;
     }
-    const content = fs.readFileSync(filePath, "utf8");
-    return { content, relativePath, language: format, kind: "text" };
+    const content = await readTextFile(filePath);
+    return { content, relativePath, basePath, language: format, kind: "text" };
   } catch (error) {
     console.error(`Error reading file ${filePath}:`, error);
     return null;
@@ -93,24 +154,28 @@ function formatContent(result: FileProcessingResult): string {
 function getAllFilesRecursively(directoryPath: string): string[] {
   let files: string[] = [];
 
-  const items = fs.readdirSync(directoryPath);
+  // withFileTypes 로 읽어 심링크를 추종하지 않는다 — 순환 심링크에서 무한 재귀했다.
+  const entries = fs.readdirSync(directoryPath, { withFileTypes: true });
 
-  for (const item of items) {
+  for (const entry of entries) {
     // Skip hidden files and common ignore patterns
-    if (item.startsWith('.') ||
-        item === 'node_modules' ||
-        item === 'out' ||
-        item === 'dist' ||
-        item === 'build') {
+    if (entry.name.startsWith('.') ||
+        entry.name === 'node_modules' ||
+        entry.name === 'out' ||
+        entry.name === 'dist' ||
+        entry.name === 'build') {
       continue;
     }
 
-    const fullPath = path.join(directoryPath, item);
-    const stats = fs.statSync(fullPath);
+    if (entry.isSymbolicLink()) {
+      continue;
+    }
 
-    if (stats.isDirectory()) {
+    const fullPath = path.join(directoryPath, entry.name);
+
+    if (entry.isDirectory()) {
       files = files.concat(getAllFilesRecursively(fullPath));
-    } else if (stats.isFile()) {
+    } else if (entry.isFile()) {
       files.push(fullPath);
     }
   }
@@ -118,24 +183,23 @@ function getAllFilesRecursively(directoryPath: string): string[] {
   return files;
 }
 
-function buildFileTree(filePaths: string[], basePath: string): FileTreeNode {
+function buildFileTree(relativePaths: string[], rootName: string): FileTreeNode {
   const root: FileTreeNode = {
-    name: path.basename(basePath) || 'project',
+    name: rootName,
     path: '',
     isDirectory: true,
     children: []
   };
 
-  for (const filePath of filePaths) {
-    const relativePath = path.relative(basePath, filePath);
-    const parts = relativePath.split(path.sep);
+  for (const relativePath of relativePaths) {
+    const parts = relativePath.split('/');
 
     let currentNode = root;
     let currentPath = '';
 
     for (let i = 0; i < parts.length; i++) {
       const part = parts[i];
-      currentPath = currentPath ? path.join(currentPath, part) : part;
+      currentPath = currentPath ? `${currentPath}/${part}` : part;
       const isLastPart = i === parts.length - 1;
 
       let existingChild = currentNode.children.find(child => child.name === part);
@@ -181,109 +245,145 @@ function generateTreeString(node: FileTreeNode, prefix: string = '', isLast: boo
   return result;
 }
 
-function generateFileStructure(processedFiles: FileProcessingResult[], basePath: string): string {
-  if (processedFiles.length === 0) {
-    return '';
-  }
-
-  if (processedFiles.length === 1) {
+/**
+ * 파일 트리를 만든다. 루트가 여럿이면(멀티루트 워크스페이스) 루트별로 하나씩 낸다 —
+ * 서로 다른 루트의 상대경로를 한 트리에 섞으면 존재하지 않는 경로가 출력된다.
+ */
+function generateFileStructure(processedFiles: FileProcessingResult[]): string {
+  if (processedFiles.length <= 1) {
     // Single file - no tree needed
     return '';
   }
 
-  const filePaths = processedFiles.map(file => path.join(basePath, file.relativePath));
-  const tree = buildFileTree(filePaths, basePath);
-  const treeString = generateTreeString(tree);
+  const groups = new Map<string, FileProcessingResult[]>();
+  for (const file of processedFiles) {
+    const group = groups.get(file.basePath);
+    if (group) {
+      group.push(file);
+    } else {
+      groups.set(file.basePath, [file]);
+    }
+  }
 
-  return `## File Structure\n\`\`\`\n${tree.name}/\n${treeString}\`\`\`\n\n`;
+  let structure = '## File Structure\n';
+  for (const [basePath, files] of groups) {
+    const tree = buildFileTree(files.map(file => file.relativePath), path.basename(basePath) || 'project');
+    structure += `\`\`\`\n${tree.name}/\n${generateTreeString(tree)}\`\`\`\n\n`;
+  }
+
+  return structure;
 }
 
-async function processFileOrDirectory(uri: vscode.Uri): Promise<string> {
-  try {
-    const workspaceFolder = vscode.workspace.getWorkspaceFolder(uri);
-    if (!workspaceFolder) {
-      throw new Error('File is not in a workspace');
+/** 선택 항목을 펼쳐 처리 대상 파일 목록으로 만든다. 같은 파일이 두 번 들어오지 않게 거른다. */
+function collectTargets(uris: vscode.Uri[]): { filePath: string; basePath: string }[] {
+  const targets: { filePath: string; basePath: string }[] = [];
+  const seen = new Set<string>();
+
+  for (const uri of uris) {
+    let basePath: string;
+    let stats: fs.Stats;
+    try {
+      stats = fs.statSync(uri.fsPath);
+      basePath = resolveBasePath(uri);
+    } catch (error) {
+      console.error(`Error reading path ${uri.fsPath}:`, error);
+      continue;
     }
 
-    const basePath = workspaceFolder.uri.fsPath;
-    const fileStats = fs.statSync(uri.fsPath);
-    let content = '';
-
-    if (fileStats.isDirectory()) {
-      const allFiles = getAllFilesRecursively(uri.fsPath);
-
-      for (const filePath of allFiles) {
-        const result = await processFile(filePath, basePath);
-        if (result) {
-          content += formatContent(result);
-        }
+    const filePaths = stats.isDirectory() ? getAllFilesRecursively(uri.fsPath) : [uri.fsPath];
+    for (const filePath of filePaths) {
+      // 폴더와 그 안의 파일을 함께 선택하면 같은 파일이 두 번 들어온다.
+      const key = path.resolve(filePath).toLowerCase();
+      if (seen.has(key)) {
+        continue;
       }
-    } else {
-      const result = await processFile(uri.fsPath, basePath);
-      if (result) {
-        content += formatContent(result);
-      }
+      seen.add(key);
+      targets.push({ filePath, basePath });
     }
+  }
 
-    return content;
-  } catch (error) {
-    console.error(`Error processing path ${uri.fsPath}:`, error);
-    return '';
+  return targets;
+}
+
+function reportNotices(notices: RunNotices): void {
+  const summarize = (paths: string[]) =>
+    paths.length <= 3 ? paths.join(', ') : `${paths.slice(0, 3).join(', ')} and ${paths.length - 3} more`;
+
+  if (notices.skippedLarge.length > 0) {
+    vscode.window.showWarningMessage(
+      `Skipped ${notices.skippedLarge.length} file(s) over the size limit: ${summarize(notices.skippedLarge)}`
+    );
+  }
+  if (notices.failedDocuments.length > 0) {
+    vscode.window.showWarningMessage(
+      `Failed to extract ${notices.failedDocuments.length} document(s): ${summarize(notices.failedDocuments)}`
+    );
+  }
+  if (notices.incompleteDocuments.length > 0) {
+    vscode.window.showWarningMessage(
+      `Extracted incompletely: ${summarize(notices.incompleteDocuments)}`
+    );
   }
 }
 
 export function activate(context: vscode.ExtensionContext) {
-  let disposable = vscode.commands.registerCommand(
+  const disposable = vscode.commands.registerCommand(
     "copy-text-selected-files.copyFilesContent",
     async (uri?: vscode.Uri, uris?: vscode.Uri[]) => {
       try {
-        const filesToProcess = uris || (uri ? [uri] : await getSelectedFiles());
+        const selection = uris ?? (uri ? [uri] : await getSelectedFiles());
 
-        if (!filesToProcess?.length) {
+        if (!selection.length) {
           vscode.window.showInformationMessage("No files selected or open in editor");
           return;
         }
 
-        let allProcessedFiles: FileProcessingResult[] = [];
-        let basePath = '';
+        const targets = collectTargets(selection);
+        const notices = createNotices();
 
-        // Collect all processed files first
-        for (const file of filesToProcess) {
-          const workspaceFolder = vscode.workspace.getWorkspaceFolder(file);
-          if (workspaceFolder) {
-            basePath = workspaceFolder.uri.fsPath;
-            const fileStats = fs.statSync(file.fsPath);
-
-            if (fileStats.isDirectory()) {
-              const allFiles = getAllFilesRecursively(file.fsPath);
-              for (const filePath of allFiles) {
-                const result = await processFile(filePath, basePath);
-                if (result) {
-                  allProcessedFiles.push(result);
-                }
+        const processedFiles = await vscode.window.withProgress(
+          {
+            location: vscode.ProgressLocation.Window,
+            title: "Copying file contents",
+            cancellable: true
+          },
+          async (progress, token) => {
+            const results: FileProcessingResult[] = [];
+            for (let i = 0; i < targets.length; i++) {
+              if (token.isCancellationRequested) {
+                return null;
               }
-            } else {
-              const result = await processFile(file.fsPath, basePath);
+              const { filePath, basePath } = targets[i];
+              progress.report({ message: `${i + 1}/${targets.length}` });
+              const result = await processFile(filePath, basePath, notices);
               if (result) {
-                allProcessedFiles.push(result);
+                results.push(result);
               }
             }
+            return results;
           }
+        );
+
+        if (processedFiles === null) {
+          vscode.window.showInformationMessage("Copy cancelled");
+          return;
         }
 
-        if (allProcessedFiles.length > 0) {
+        reportNotices(notices);
+
+        if (processedFiles.length > 0) {
           // Generate file structure if multiple files
-          let finalContent = generateFileStructure(allProcessedFiles, basePath);
+          let finalContent = generateFileStructure(processedFiles);
 
           // Add individual file contents
-          for (const file of allProcessedFiles) {
+          for (const file of processedFiles) {
             finalContent += formatContent(file);
           }
 
           await vscode.env.clipboard.writeText(finalContent);
-          const message = allProcessedFiles.length === 1
+          const message = processedFiles.length === 1
             ? "1 file copied to clipboard!"
-            : `${allProcessedFiles.length} files copied to clipboard!`;
+            : `${processedFiles.length} files copied to clipboard!`;
           vscode.window.showInformationMessage(message);
         } else {
           vscode.window.showInformationMessage("No text files found or selected!");
