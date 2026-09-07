@@ -10,7 +10,7 @@ The selected files are saved to the clipboard as headers and codeblocks in markd
         <Tags>copy text, selected files, solution explorer, gpt, markdown, clipboard copy</Tags>
     </Metadata>
     <Installation>
-        <InstallationTarget Version="[17.0)" Id="Microsoft.VisualStudio.Community">
+        <InstallationTarget Version="[17.0,)" Id="Microsoft.VisualStudio.Community">
             <ProductArchitecture>amd64</ProductArchitecture>
         </InstallationTarget>
         <InstallationTarget Version="[17.0,)" Id="Microsoft.VisualStudio.Pro">
