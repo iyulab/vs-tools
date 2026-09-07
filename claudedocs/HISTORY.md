@@ -1,4 +1,5 @@
 # HISTORY
+> History: [HISTORY.md](HISTORY.md)
 
 완료된 작업의 색인. 최신순, 한 줄. 상세는 git 이력과 각 문서가 갖는다.
 

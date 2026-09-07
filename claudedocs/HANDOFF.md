@@ -31,7 +31,10 @@ Phase 3(`engines` 하한 조정)의 선행조건이기도 하다. autonomous-eli
 
 ## Waiting on you
 
-### HD-01 v1.4.0을 Open VSX 승인 전에 Marketplace에 먼저 올릴지, 승인 후 두 레지스트리에 함께 올릴지
+### HD-01 v1.4.0을 Marketplace에 지금 게시할지, Phase 3(`engines` 하향) 뒤 1.5.0으로 합칠지
+
+<sub>Open VSX 승인 대기는 이 결정과 무관하다 — 동일 .vsix를 나중에 올리면 되므로 드리프트가 생기지 않는다.
+실제 쟁점은 "공개 노출 중인 LICENSE 결함 수정을 지금 전달할지"와 "Marketplace 릴리스를 한 번에 묶을지"다.</sub>
 
 ### HD-02 Open VSX 네임스페이스 `iyulab`
 
