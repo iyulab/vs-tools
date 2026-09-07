@@ -164,59 +164,32 @@ Node 18 동작을 증명하지 못한다.
 
 ### 본문 초안 (미게시 — 사람 게이트)
 
-> 조직 소유 확인 반영. Marketplace 퍼블리셔 `iyulab` 실측: 확장 **6개**, 최초 2024-03-14,
-> 그중 소스 repo가 명시된 3개가 **모두 `github.com/iyulab/*`** — Option 1 근거로 충분하다.
+**이 템플릿은 issue form이라 자유 서술 칸이 `Claim evidence` 하나뿐이다.** 나머지는 전부
+체크박스·단일 input이므로, 유사성 차단 사유도 이 칸에 함께 담아야 한다. 선례(#12681 등)의
+장문 산문 본문은 폼을 쓰지 않고 연 것으로 보인다 — 폼을 쓰는 쪽이 관리자 처리에 유리하므로
+**폼 + 간결한 evidence**를 기본안으로 한다.
+
+#### Claim evidence (기본안 — 간결)
 
 ```markdown
-**Request:** Please create (or allow creation of) the namespace `iyulab`.
-
-**What happens:** `ovsx create-namespace iyulab` is rejected by the namespace similarity check:
+Blocked by the similarity check:
 
 > Namespace name 'iyulab' is too similar to existing namespace(s): JyuLab.
-> Please choose a more distinct name to avoid confusion.
 
-**Why the exact name matters:** `iyulab` is our organization's established publisher identity
-on the Visual Studio Marketplace: https://marketplace.visualstudio.com/publishers/iyulab
+`iyulab` has been our organization's publisher identity on the VS Code Marketplace
+since March 2024, with six extensions:
+https://marketplace.visualstudio.com/publishers/iyulab
 
-We have published there since March 2024 and currently maintain six extensions under that
-publisher. Their source repositories all live in the `iyulab` GitHub organization, for example:
+Their repositories are owned by the identically named GitHub organization, e.g.
+https://github.com/iyulab/vs-tools for `iyulab.copy-text-selected-files`.
+The requesting GitHub ID `birdnamoo` is a member of that organization.
 
-- [`iyulab.copy-text-selected-files`](https://marketplace.visualstudio.com/items?itemName=iyulab.copy-text-selected-files) — https://github.com/iyulab/vs-tools
-- [`iyulab.http-test`](https://marketplace.visualstudio.com/items?itemName=iyulab.http-test) — https://github.com/iyulab/http-test
-- [`iyulab.vscode-translate-panel`](https://marketplace.visualstudio.com/items?itemName=iyulab.vscode-translate-panel) — https://github.com/iyulab/vscode-translate-panel
-
-We are adding an Open VSX listing because a user asked for the extension in VS Code forks.
-Keeping the identical publisher and extension ID across both registries is what makes the two
-listings the same extension for users, editor configuration, upgrade tracking, and release
-automation. Publishing under a different namespace would fork the extension's identity between
-registries, which is exactly the confusion the namespace policy exists to prevent.
-
-**No relation to JyuLab:** the existing `JyuLab` namespace currently has no published
-extensions and is unverified. We have no affiliation with it and no intent to trade on or
-imitate that name. The collision appears to come from the visual similarity between uppercase
-`J` and lowercase `i`.
-
-**Account details:** GitHub ID `birdnamoo`, a member of the `iyulab` GitHub organization that
-owns the repositories above. Open VSX Publisher Agreement signed and an access token generated.
-
-Happy to provide any further ownership evidence in whichever form you prefer.
+We are adding an Open VSX listing at a user's request and need the identical
+publisher ID so both registries list the same extension. The blocking namespace
+`JyuLab` has no published extensions; we have no affiliation with it.
 ```
 
-**Claim evidence 칸에 넣을 내용**
-
-```markdown
-The extension repository is owned by the same GitHub organization as the requested namespace:
-
-- Namespace requested: `iyulab`
-- GitHub organization: https://github.com/iyulab
-- Extension repository: https://github.com/iyulab/vs-tools
-- Marketplace publisher: https://marketplace.visualstudio.com/publishers/iyulab
-- Requesting GitHub ID: `birdnamoo` (organization member, account created 2019)
-- Commit in that repository authored by the requesting ID:
-  https://github.com/iyulab/vs-tools/commit/769da4f972e4c29b748118ea058f0f7fed1574e5
-```
-
-**템플릿 필드 입력값**
+#### 템플릿 필드 입력값
 
 | 필드 | 값 |
 |---|---|
@@ -226,6 +199,23 @@ The extension repository is owned by the same GitHub organization as the request
 | Option 1 — VS Code Publisher with Repo | ☑ |
 | └ 하위 선택 | ☑ 확장 repo가 같은 org 소유 (커밋 URL 옵션은 선택 안 함) |
 | Claim evidence | 위 블록 |
+
+#### 보충용 (요구받을 때만)
+
+관리자가 근거를 더 요구하면 **첫 코멘트로** 덧붙인다 — evidence 칸을 처음부터 길게 쓰지 않는다.
+
+```markdown
+Additional repositories under the same organization:
+
+- `iyulab.http-test` — https://github.com/iyulab/http-test
+- `iyulab.vscode-translate-panel` — https://github.com/iyulab/vscode-translate-panel
+
+Commit in the extension repository authored by the requesting GitHub ID:
+https://github.com/iyulab/vs-tools/commit/769da4f972e4c29b748118ea058f0f7fed1574e5
+
+Publishing under a different namespace would fork the extension's identity between
+the two registries, which is the confusion the namespace policy exists to prevent.
+```
 
 ### 이후 흐름 (선례 기준)
 
