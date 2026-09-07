@@ -19,7 +19,7 @@ function delay(ms: number): Promise<void> {
 	return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-async function copyAndRead(...uris: vscode.Uri[]): Promise<string> {
+async function runCopy(uris: vscode.Uri[], attempts: number): Promise<string> {
 	await vscode.env.clipboard.writeText(SENTINEL);
 	if (uris.length === 1) {
 		await vscode.commands.executeCommand(COMMAND, uris[0]);
@@ -27,15 +27,26 @@ async function copyAndRead(...uris: vscode.Uri[]): Promise<string> {
 		await vscode.commands.executeCommand(COMMAND, uris[0], uris);
 	}
 
-	for (let attempt = 0; attempt < 40; attempt++) {
+	for (let attempt = 0; attempt < attempts; attempt++) {
 		const text = await vscode.env.clipboard.readText();
 		if (text !== SENTINEL) {
 			return text;
 		}
 		await delay(50);
 	}
-	// 표식이 그대로면 명령이 아무것도 복사하지 않은 것이다(예: 바이너리만 선택된 경우).
+	// 표식이 그대로면 명령이 아무것도 복사하지 않은 것이다.
 	return '';
+}
+
+// 내용이 올 것으로 기대하는 경우. 20MB 급 페이로드는 하한 런타임(Electron 19)에서 OS
+// 클립보드에 닿기까지 수 초가 걸린다 — 넉넉히 기다린다.
+function copyAndRead(...uris: vscode.Uri[]): Promise<string> {
+	return runCopy(uris, 400); // 최대 20초
+}
+
+// 아무것도 복사되지 않을 것으로 기대하는 경우. 여기서 길게 기다리면 스위트만 느려진다.
+function copyExpectingNothing(...uris: vscode.Uri[]): Promise<string> {
+	return runCopy(uris, 20); // 최대 1초
 }
 
 suite('Extension Test Suite', () => {
@@ -141,11 +152,35 @@ suite('Extension Test Suite', () => {
 		assert.ok(text.length < 26_000_000, `output should be bounded, got ${text.length}`);
 	});
 
+	// 트리는 "디렉터리 먼저 + 이름순"으로 정렬해 출력하는데 본문은 readdir 순서를 그대로 쓴다.
+	// 같은 산출물 안에서 두 순서가 어긋나면 읽는 쪽(사람이든 LLM 이든)이 혼란스럽고,
+	// readdir 순서는 파일시스템에 따라 달라 같은 입력에 같은 산출물이 보장되지 않는다.
+	test('body order matches the order the tree declares', async () => {
+		const root = path.join(tempDir, 'ordering');
+		fs.mkdirSync(path.join(root, 'b-folder'), { recursive: true });
+		fs.writeFileSync(path.join(root, 'a.txt'), 'a', 'utf8');
+		fs.writeFileSync(path.join(root, 'b-folder', 'inner.txt'), 'inner', 'utf8');
+		fs.writeFileSync(path.join(root, 'c.txt'), 'c', 'utf8');
+
+		const text = await copyAndRead(vscode.Uri.file(root));
+
+		const treeBlock = text.slice(0, text.indexOf('###'));
+		const treeOrder = (treeBlock.match(/[a-z-]+\.txt|b-folder/g) ?? []);
+		const bodyOrder = (text.match(/^### `(.+)`$/gm) ?? []).map(h => h.replace(/^### `|`$/g, ''));
+
+		// 트리는 디렉터리를 먼저 낸다 → b-folder/inner.txt, a.txt, c.txt
+		assert.deepStrictEqual(
+			bodyOrder,
+			['b-folder/inner.txt', 'a.txt', 'c.txt'],
+			`tree said: ${treeOrder.join(', ')} · body said: ${bodyOrder.join(', ')}`
+		);
+	});
+
 	test('skips a binary file', async () => {
 		const file = path.join(tempDir, 'blob.bin');
 		fs.writeFileSync(file, Buffer.from([0, 1, 2, 0, 0, 3, 0, 0, 0, 4]));
 
-		const text = await copyAndRead(vscode.Uri.file(file));
+		const text = await copyExpectingNothing(vscode.Uri.file(file));
 
 		assert.strictEqual(text, '');
 	});

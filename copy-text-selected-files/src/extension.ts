@@ -2,7 +2,7 @@ import * as vscode from "vscode";
 import * as fs from "fs";
 import * as path from "path";
 import { getFileFormat } from "./languageExtensions";
-import { isDocumentFile, extractDocument } from "./documentExtractors";
+import { isDocumentFile, isUnsupportedDocumentFile, extractDocument } from "./documentExtractors";
 
 const MAX_FILE_SIZE = 3 * 1024 * 1024; // 3 MB (텍스트 파일)
 const MAX_DOCUMENT_SIZE = 20 * 1024 * 1024; // 20 MB (PDF/Office/HWP 문서, 원본 바이트 기준)
@@ -35,12 +35,20 @@ interface RunNotices {
   skippedLarge: string[];
   failedDocuments: string[];
   incompleteDocuments: string[];
+  // 문서지만 추출을 지원하지 않는 형식이라 빠진 파일.
+  unsupportedDocuments: string[];
   // 총량 한도에 걸려 아예 읽지 않은 파일 수. 0 이면 잘리지 않았다.
   omittedForTotalSize: number;
 }
 
 function createNotices(): RunNotices {
-  return { skippedLarge: [], failedDocuments: [], incompleteDocuments: [], omittedForTotalSize: 0 };
+  return {
+    skippedLarge: [],
+    failedDocuments: [],
+    incompleteDocuments: [],
+    unsupportedDocuments: [],
+    omittedForTotalSize: 0
+  };
 }
 
 async function getSelectedFiles(): Promise<vscode.Uri[]> {
@@ -131,7 +139,14 @@ async function processFile(
     }
   }
 
-  // 2. 텍스트/코드 파일 → 코드펜스로 감쌈
+  // 2. 문서지만 지원하지 않는 형식 → 이유를 남기고 건너뛴다.
+  //    그냥 두면 아래 바이너리 판정에 걸려 아무 설명 없이 사라진다.
+  if (isUnsupportedDocumentFile(filePath)) {
+    notices.unsupportedDocuments.push(relativePath);
+    return null;
+  }
+
+  // 3. 텍스트/코드 파일 → 코드펜스로 감쌈
   try {
     if (!checkFileSize(filePath, MAX_FILE_SIZE, notices)) {
       return null;
@@ -157,11 +172,29 @@ function formatContent(result: FileProcessingResult): string {
   return `### \`${result.relativePath}\`\n\n${codeBlock}${result.language}\n${result.content}\n${codeBlock}\n\n`;
 }
 
+/**
+ * 산출물의 정렬 규칙: 디렉터리 먼저, 그다음 이름순.
+ * 파일 수집과 트리 출력이 **같은 비교자**를 써야 본문 순서와 트리가 일치한다.
+ * 로케일을 고정하는 이유는 같은 입력이 기계마다 다른 순서로 나오지 않게 하기 위해서다.
+ */
+function compareEntries(a: { name: string; isDirectory: boolean }, b: { name: string; isDirectory: boolean }): number {
+  if (a.isDirectory !== b.isDirectory) {
+    return a.isDirectory ? -1 : 1;
+  }
+  return a.name.localeCompare(b.name, "en");
+}
+
 function getAllFilesRecursively(directoryPath: string): string[] {
   let files: string[] = [];
 
   // withFileTypes 로 읽어 심링크를 추종하지 않는다 — 순환 심링크에서 무한 재귀했다.
-  const entries = fs.readdirSync(directoryPath, { withFileTypes: true });
+  // readdir 순서는 파일시스템이 정하므로 그대로 쓰면 산출물이 기계마다 달라진다 → 정렬한다.
+  const entries = fs.readdirSync(directoryPath, { withFileTypes: true })
+    .slice()
+    .sort((a, b) => compareEntries(
+      { name: a.name, isDirectory: a.isDirectory() },
+      { name: b.name, isDirectory: b.isDirectory() }
+    ));
 
   for (const entry of entries) {
     // Skip hidden files and common ignore patterns
@@ -236,12 +269,7 @@ function generateTreeString(node: FileTreeNode, prefix: string = '', isLast: boo
   }
 
   const childPrefix = node.path !== '' ? prefix + (isLast ? '    ' : '│   ') : '';
-  const sortedChildren = [...node.children].sort((a, b) => {
-    if (a.isDirectory !== b.isDirectory) {
-      return a.isDirectory ? -1 : 1; // Directories first
-    }
-    return a.name.localeCompare(b.name);
-  });
+  const sortedChildren = [...node.children].sort(compareEntries);
 
   sortedChildren.forEach((child, index) => {
     const isChildLast = index === sortedChildren.length - 1;
@@ -338,6 +366,13 @@ function reportNotices(notices: RunNotices): void {
   if (notices.incompleteDocuments.length > 0) {
     vscode.window.showWarningMessage(
       `Extracted incompletely: ${summarize(notices.incompleteDocuments)}`
+    );
+  }
+  if (notices.unsupportedDocuments.length > 0) {
+    vscode.window.showWarningMessage(
+      `Skipped ${notices.unsupportedDocuments.length} document(s) in a format that cannot be ` +
+      `extracted: ${summarize(notices.unsupportedDocuments)}. ` +
+      `Save them as DOCX, XLSX, PPTX, PDF, or HWPX to include them.`
     );
   }
   if (notices.omittedForTotalSize > 0) {

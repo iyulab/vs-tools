@@ -8,12 +8,18 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 ### Added
 
+- Documents in a format the extractor cannot read (`.doc`, `.xls`, `.ppt`, `.odt`, `.ods`,
+  `.odp`) are now reported instead of disappearing. They were classified as binary and skipped
+  without explanation, so there was no way to tell why one file in a selection went missing.
 - A total size limit for a single copy (20 MB). Only a per-file limit existed, so selecting a
   large repository could build one string big enough to exhaust the extension host. The copy now
   stops at the limit, keeps what fits, and reports how many files were left out.
 
 ### Changed
 
+- Output order is now deterministic and matches the file tree. Files were emitted in the order
+  the filesystem happened to return them, while the tree above them was sorted, so the two
+  disagreed and the same selection could produce different output on different machines.
 - Lowered the minimum supported VS Code version from 1.96 to **1.74**, widening the range of
   compatible editors and forks. The floor is now set by the manifest itself: 1.74 is the first
   release that derives activation events from the declared commands, which this extension relies

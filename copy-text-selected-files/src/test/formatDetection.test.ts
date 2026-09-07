@@ -4,6 +4,11 @@ import * as os from 'os';
 import * as path from 'path';
 import { getFileFormat } from '../languageExtensions';
 import { BinaryDetector } from '../binaryDetector';
+import {
+	isDocumentFile,
+	isUnsupportedDocumentFile,
+	supportedDocumentExtensions,
+} from '../documentExtractors';
 
 // 형식 판별은 순수 로직(vscode 비의존)이라 확장 호스트를 거치지 않고 직접 검사한다.
 // 통합 테스트는 이 분기들 중 두어 개만 지나가므로, 여기서 각 분기를 하나씩 고정한다.
@@ -96,5 +101,34 @@ suite('binary detection', () => {
 		const nulls = Buffer.alloc(64); // 전부 0x00
 		fs.writeFileSync(file, nulls);
 		assert.strictEqual(BinaryDetector.isFileBinary(file), true, 'stale cache entry returned');
+	});
+});
+
+suite('document classification', () => {
+	test('supported document formats are recognised', () => {
+		for (const ext of supportedDocumentExtensions()) {
+			assert.strictEqual(isDocumentFile('/x/file' + ext), true, ext);
+		}
+		assert.strictEqual(isDocumentFile('/x/file.DOCX'), true, 'matching is case-insensitive');
+	});
+
+	// 이 형식들은 추출기가 지원하지 않는다. 목록에 없으면 바이너리로 분류돼 아무 설명 없이
+	// 사라지므로, 사용자에게 이유를 알려주려면 지원 여부와 별개로 "문서임"을 알아야 한다.
+	test('unsupported document formats are recognised as documents we cannot read', () => {
+		for (const ext of ['.doc', '.xls', '.ppt', '.odt', '.ods', '.odp']) {
+			assert.strictEqual(isUnsupportedDocumentFile('/x/file' + ext), true, ext);
+		}
+		assert.strictEqual(isUnsupportedDocumentFile('/x/file.DOC'), true, 'matching is case-insensitive');
+	});
+
+	test('the supported and unsupported sets never overlap', () => {
+		for (const ext of supportedDocumentExtensions()) {
+			assert.strictEqual(isUnsupportedDocumentFile('/x/file' + ext), false, ext);
+		}
+	});
+
+	test('ordinary files are neither', () => {
+		assert.strictEqual(isDocumentFile('/x/file.txt'), false);
+		assert.strictEqual(isUnsupportedDocumentFile('/x/file.txt'), false);
 	});
 });

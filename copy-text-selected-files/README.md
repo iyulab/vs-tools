@@ -140,6 +140,7 @@ The extension intelligently detects and processes text-based files:
 - **Documentation**: Markdown, Plain Text
 - **Scripts**: Shell scripts, PowerShell, Batch, SQL, Dockerfile, Makefile, Terraform
 - **Documents (extracted to Markdown)**: PDF, Word (DOCX), Excel (XLSX), PowerPoint (PPTX), HWP, HWPX
+- **Not extractable**: the legacy binary Office formats (`.doc`, `.xls`, `.ppt`) and OpenDocument (`.odt`, `.ods`, `.odp`). These are reported rather than silently skipped — save them as one of the formats above to include them
 - **Binary Detection**: Automatically skips other binary files using smart content analysis
 
 ## Requirements

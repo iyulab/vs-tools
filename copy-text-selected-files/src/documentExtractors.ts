@@ -41,6 +41,14 @@ const EXTENSION_LOADERS: Record<string, ModuleLoader> = {
   ".hwpx": loadHwp,
 };
 
+// 문서로 보이지만 추출기가 지원하지 않는 형식. 이들은 바이너리로 분류돼 조용히 빠지므로,
+// 사용자는 "왜 이 파일만 안 왔지"를 알 수 없다 — 침묵 대신 이유를 알려주기 위한 목록이다.
+// (레거시 바이너리 Office 와 OpenDocument. @iyulab/undoc 은 OOXML 만 지원한다.)
+const UNSUPPORTED_DOCUMENT_EXTENSIONS = new Set([
+  ".doc", ".xls", ".ppt",
+  ".odt", ".ods", ".odp",
+]);
+
 /** 추출 결과. `warning` 은 추출은 됐으나 온전하지 않을 때만 채워진다. */
 export interface ExtractionResult {
   markdown: string;
@@ -57,6 +65,14 @@ export function isDocumentFile(filePath: string): boolean {
 /** 지원하는 문서 확장자 목록 (README·테스트가 참조한다). */
 export function supportedDocumentExtensions(): string[] {
   return Object.keys(EXTENSION_LOADERS);
+}
+
+/**
+ * 문서 파일이지만 추출을 지원하지 않는 형식인지 확인한다.
+ * 지원 형식(`isDocumentFile`)과는 서로 겹치지 않는다.
+ */
+export function isUnsupportedDocumentFile(filePath: string): boolean {
+  return UNSUPPORTED_DOCUMENT_EXTENSIONS.has(path.extname(filePath).toLowerCase());
 }
 
 /**
