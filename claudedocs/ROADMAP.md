@@ -16,9 +16,11 @@
 
 - [ ] 네임스페이스 `iyulab` 승인 — [open-vsx.org#13066](https://github.com/EclipseFdn/open-vsx.org/issues/13066) 응답 대기 (HD-02)
 - [ ] 승인 시 요구될 수 있는 Marketplace 퍼블리셔 소유 확인 (DNS TXT / 도메인 메일 / 임시 Reader 중 택1)
-- [ ] **Marketplace 게시** — 대상 버전은 HD-01 이 정한다(1.5.0 / 1.6.0 둘 다 패키징·검증 완료).
+- [ ] **Marketplace 게시** — 대상 버전은 HD-01 이 정한다. 산출물이 셋이 됐다
+      (1.5.0 · 1.6.0 · 1.7.0, 전부 패키징·검증 완료). 세션이 사용자 가시 변경을 더할 때마다
+      후보가 하나 늘어나므로, 결정을 "어느 산출물이냐"가 아니라 **"현재 소스를 낸다"**로
+      다시 쓰는 편이 낫다 — 그러면 다음 런이 같은 결정을 재개시키지 않는다.
       네임스페이스 대기와 무관하게 지금 가능하며, 사람이 실행한다
-      — 남은 백로그 중 이 확장의 소비자 표면을 다시 건드리는 예정 작업이 없으므로 릴리스가 맨 앞이다
 - [ ] 네임스페이스 승인 후 **동일 .vsix**로 `ovsx publish`
 - [ ] 기여자 회신 게시 — 초안은 TRIAGE 문서 §9
 - [ ] (선택) verified 배지용 소유권 청구
@@ -58,8 +60,9 @@
 
 ## 알려진 미해결
 
-- `ISSUE-unpdf-20260707-…` — 타깃이 제3자 리포라 docket item이 정본 매체. 매체 전환 이전
-  작성분이라 이관 대상. 잔여는 README `init` 예시 불일치(경미)
+- **minimatch 9 고정** — 복사 제외 판정이 쓰는 매처. 최신 10 의 `engines.node` 가
+  `18 || 20 || >=22` 인데 이 확장의 하한 런타임은 Node 16.14.2(`engines.vscode ^1.74.0`)다.
+  재개 조건은 하한이 Node 18+ 런타임으로 올라가는 것 (cycle-11)
 - **TypeScript 7 보류** — typescript-eslint 8.69 peer 가 `>=4.8.4 <6.1.0`. 재개 조건은
   typescript-eslint 의 TS 7 지원 릴리스 (감사 F-16)
 - **npm audit 잔여 4건** — 전부 `@vscode/test-cli`→`mocha` 경유 devDependency.

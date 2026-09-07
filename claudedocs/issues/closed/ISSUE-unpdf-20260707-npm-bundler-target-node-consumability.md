@@ -48,3 +48,24 @@ await init();                                 // ← 실제 pkg 에 default `ini
 ## consumer-side 우회 (확장 측에서 해결 — 이게 정석)
 - 확장에 **webpack 도입 + `experiments.asyncWebAssembly: true`** → 빌드 시점에 `.wasm` 해석, 런타임 Node 버전/실험 플래그 의존 제거. 라이브러리 변경 없이 소비자 측에서 완결.
 - 따라서 이 이슈는 **블로킹 아님** — upstream 개선은 "있으면 좋은 것", 통합 자체는 consumer 번들러로 진행 가능.
+
+---
+
+## Resolution — 매체 이관 (2026-09-07, cycle-13)
+
+이 파일은 **정본이 아니다.** 타깃이 제3자 리포(`@iyulab/unpdf` · `@iyulab/undoc`)라 중앙지침
+§5 상 docket item 이 정본 매체이며, 이 파일은 매체 전환(2026-08) 이전에 작성된 것이다.
+
+이관하면서 **잔여 항목이 현재 버전에서도 재현되는지 재확인**했고(0.7.1/0.5.3 이 아니라
+0.17.0/0.9.0 기준), 재현됐다. 그 과정에서 함께 발견된 것도 각각 아이템으로 냈다:
+
+| docket item | topic | 내용 |
+|---|---|---|
+| `#203` (`6aa1e82a-ba71-4fdf-a70f-6c3fcf18c5e5`) | `iyulab/unpdf` | README 첫 예제가 0.17.0 에서 동작 불가 — `init`·default export 부재 실측 |
+| `#204` (`1a63308d-54a9-464a-ae30-ef590b1b5da6`) | `iyulab/undoc` | npm 게시본에 README 자체가 없음(형제 패키지 둘은 있음) |
+
+이관 대상이 아닌 부분(=이미 종결된 것): `bundler` target 정책 자체는 2026-07-08 에 업스트림이
+**의도된 정책**으로 확정했고, 이 확장은 webpack 번들로 완결돼 블로커가 아니다. 무번들러 Node
+dual-exports 는 수요가 모일 때 재론하기로 한 그대로다 — 새 아이템을 내지 않았다.
+
+⇒ 이 파일은 기록물로만 남는다. 이후 진행은 위 docket item 에서 이어진다.
