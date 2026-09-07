@@ -56,6 +56,66 @@ Open VSX와 무관하다. 이 요청은 `copy-text-selected-files` 하나에만 
 
 → Philosophy HIGH × Feasibility HIGH = **ACCEPT**
 
+## 4-A. 실행 로그 (2026-09-07)
+
+소유자가 Open VSX 액세스 토큰을 전달해 게시를 착수했다. **선행 항목은 완료, 게시는 차단됨.**
+
+### 🔴 차단: 네임스페이스 `iyulab` 생성 거부
+
+```
+$ ovsx create-namespace iyulab
+Namespace name 'iyulab' is too similar to existing namespace(s): JyuLab.
+Please choose a more distinct name to avoid confusion.
+```
+
+- **토큰은 정상 작동한다** — 인증(401)이 아니라 typosquatting 방지 정책에 의한 거부다.
+  즉 Eclipse 계정·Publisher Agreement·토큰 발급은 이미 유효하다.
+- 충돌 상대 `JyuLab`(`GET /api/JyuLab`)은 **확장이 0개이고 unverified인 빈 네임스페이스**다.
+  대문자 J와 소문자 i의 시각적 유사성 때문에 걸린 것으로, 실체 있는 퍼블리셔와의 충돌이 아니다.
+- 이 이름이 오히려 `iyulab`을 겨냥한 typosquat일 가능성도 배제할 수 없다 —
+  이의제기 시 함께 언급할 근거가 된다.
+
+**해소 경로 (둘 다 사람 결정 필요)**
+
+| 안 | 내용 | 평가 |
+|---|---|---|
+| **A. 이의제기** | `EclipseFdn/open-vsx.org`에 이슈를 열어 `iyulab` 네임스페이스를 요청. 근거: MS Marketplace에서 2024-03부터 `iyulab` 퍼블리셔로 게시 중(도메인 iyulab.com), 충돌 상대는 빈 unverified 네임스페이스 | **권장**. 확장 identity가 두 레지스트리에서 동일하게 유지된다 |
+| B. 다른 이름 사용 | 예: `iyulab-dev`. `ovsx`는 `package.json`의 `publisher`로 네임스페이스를 정하므로 **매니페스트를 고쳐야 하고**, 그러면 포크 사용자에게는 확장 ID가 달라진다 | 비권장. 레지스트리별 identity 분열은 그 자체로 기술부채 |
+
+A안의 이슈 생성은 제3자 리포 대상이라 중앙지침 §5상 **사람 게이트**다 — Claude가 열지 않는다.
+
+### 완료된 선행 항목 (커밋 `13f49b1`)
+
+| 항목 | 결과 |
+|---|---|
+| LICENSE 플레이스홀더 | `Copyright (c) 2024-2026 iyulab`으로 교정. 루트 `LICENSE`도 git 추적 편입 |
+| `license` 필드 | `"license": "MIT"` 추가 |
+| 의존성 최신화 | unpdf `0.7.1→0.17.0` · undoc `0.5.3→0.9.0` · unhwp `0.5.3→0.9.1` |
+| 회귀 검증 | **구/신 pin 양쪽 실행 대조.** 소비 API(`parse().toMarkdown()`)는 동일 — 코드 변경 0. PDF 출력 동일(591자), docx 9744→9781, xlsx 2967→3450, pptx 2314→2325 — 표 렌더링 개선. 회귀 없음 |
+| lint / build | 통과. WASM 3종 모두 번들에 포함 확인 |
+| 버전 | **1.4.0** (추출 결과가 달라지므로 minor, §9) + CHANGELOG |
+| 패키징 | `copy-text-selected-files-1.4.0.vsix` (2.47MB). 내용 검증: LICENSE 교정본·`license` 필드·WASM 3종 포함 확인. 구 `1.3.0.vsix`는 오게시 방지를 위해 삭제 |
+
+### `engines.vscode` — 이번 릴리스에서는 낮추지 않음
+
+§6.3의 근거는 유효하나, **검증 없이 낮추지 않는다는 원칙을 지킨다.** 실제 하한을 정하는 것은
+WASM 의존성의 Node 런타임 요구인데, 이를 확인하려면 대상 VS Code 버전(예: 1.82 = Node 18)에서
+추출을 실행해야 한다. 현재 테스트 스위트(`src/test/extension.test.ts`)는 `assert.strictEqual`
+스텁이라 추출 경로를 전혀 타지 않고, `verify-extract`는 시스템 Node 24에서 도는 것이라
+Node 18 동작을 증명하지 못한다.
+
+⇒ `^1.96.0` 유지(현재 배포 중인 검증된 값). 낮추기는 **후속 작업**으로 분리한다 —
+선행 조건은 `.vscode-test.mjs`에 `version: '1.82.0'`을 지정하고 추출을 실제로 타는 테스트를
+추가하는 것. 검증되지 않은 1.82 빌드가 포크에서 첫 설치부터 깨지는 것보다, 검증된 1.96 빌드가
+낫다.
+
+### 신규 발견: HWP 추출 출력이 비정상적으로 짧다
+
+`sample.hwp`(5.6KB) → **8자**("Google"), `sample.hwpx`(14KB) → **34자**.
+**구 pin에서도 동일**하므로 이번 업그레이드의 회귀는 아니지만, 정상으로 보기 어렵다.
+`verify-extract`가 "비어있지 않음"만 검사하기 때문에 6/6 PASS로 통과해 왔다 —
+**검증 스크립트가 이 결함을 가리고 있다.** 별도 이슈로 분리 필요(→ §6.6).
+
 ## 5. 실행 계획
 
 **선행 (배포 전 반드시)**
@@ -127,6 +187,15 @@ npm 메타데이터만으로는 판정 불가. **빌드 타깃을 직접 확인�
 어느 것도 잡지 못한다(패키지가 존재하기만 하면 통과). **Open VSX 데뷔 전에 최신화하고 회귀
 검증하는 것이 순서상 맞다** — 포크 사용자에게 처음 노출되는 버전이 구버전 추출 엔진일 이유가 없다.
 
+### 6.6 🟠 `verify-extract`가 결함을 통과시킨다 (신규)
+
+검증 스크립트의 판정 기준이 `md.trim().length > 0`이다. 따라서 HWP 추출이 5.6KB 문서에서
+8자만 뽑아내도 PASS다. 회귀 검증 도구가 회귀를 못 잡으면 그린은 아무 의미가 없다.
+
+**제안**: 케이스별 최소 길이 하한 또는 기대 문자열(`expect` 필드가 이미 인터페이스에 있으나
+아무 케이스도 쓰지 않는다)을 지정한다. HWP 추출 자체의 품질 문제는 `@iyulab/unhwp` 대상
+별건으로 분리한다(제3자 리포 → docket item).
+
 ### 6.5 사소한 정리 (§8 고아 정리 — 이번 범위 밖, 언급만)
 
 - `activationEvents: ["onCommand:..."]` — VS Code 1.74부터 `contributes.commands`에서 자동 생성되어 불필요.
@@ -178,4 +247,7 @@ I'll comment here once it's live.
 
 ---
 
-**상태**: OPEN — 실행 대기. §7 우선순위 1~3은 즉시 착수 가능, 4~7은 사람 게이트.
+**상태**: OPEN — **네임스페이스 차단**.
+선행 항목(§7 우선순위 1~2)은 완료(`13f49b1`, v1.4.0 패키징까지). 우선순위 3(engines)은 테스트
+선행 조건 때문에 후속으로 분리. 남은 것: 네임스페이스 이의제기(사람) → Open VSX 게시 →
+동일 .vsix로 Marketplace 게시 → verified 청구(사람) → 기여자 회신(사람).
