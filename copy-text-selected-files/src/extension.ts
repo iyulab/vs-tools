@@ -3,6 +3,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { getFileFormat } from "./languageExtensions";
 import { isDocumentFile, isUnsupportedDocumentFile, extractDocument } from "./documentExtractors";
+import { RunNotices, createNotices, describeFailure, buildNoticeMessages } from "./notices";
 
 const MAX_FILE_SIZE = 3 * 1024 * 1024; // 3 MB (텍스트 파일)
 const MAX_DOCUMENT_SIZE = 20 * 1024 * 1024; // 20 MB (PDF/Office/HWP 문서, 원본 바이트 기준)
@@ -28,27 +29,6 @@ interface FileTreeNode {
   path: string;
   isDirectory: boolean;
   children: FileTreeNode[];
-}
-
-/** 한 번의 명령 실행 동안 모인 알림. 파일마다 팝업을 띄우지 않고 끝에 한 번만 보고한다. */
-interface RunNotices {
-  skippedLarge: string[];
-  failedDocuments: string[];
-  incompleteDocuments: string[];
-  // 문서지만 추출을 지원하지 않는 형식이라 빠진 파일.
-  unsupportedDocuments: string[];
-  // 총량 한도에 걸려 아예 읽지 않은 파일 수. 0 이면 잘리지 않았다.
-  omittedForTotalSize: number;
-}
-
-function createNotices(): RunNotices {
-  return {
-    skippedLarge: [],
-    failedDocuments: [],
-    incompleteDocuments: [],
-    unsupportedDocuments: [],
-    omittedForTotalSize: 0
-  };
 }
 
 async function getSelectedFiles(): Promise<vscode.Uri[]> {
@@ -134,7 +114,8 @@ async function processFile(
       return { content: markdown, relativePath, basePath, language: "markdown", kind: "document" };
     } catch (error) {
       console.error(`Error extracting document ${filePath}:`, error);
-      notices.failedDocuments.push(filePath);
+      // 경로만 알리면 사용자는 무엇을 해야 할지 알 수 없다 — 사유를 함께 싣는다.
+      notices.failedDocuments.push(`${relativePath} (${describeFailure(error)})`);
       return null;
     }
   }
@@ -159,6 +140,8 @@ async function processFile(
     return { content, relativePath, basePath, language: format, kind: "text" };
   } catch (error) {
     console.error(`Error reading file ${filePath}:`, error);
+    // 지금까지 이 경로는 아무 흔적 없이 파일을 버렸다(권한·잠긴 파일 등).
+    notices.unreadable.push(`${relativePath} (${describeFailure(error)})`);
     return null;
   }
 }
@@ -317,7 +300,7 @@ function canonicalPath(filePath: string): string {
 }
 
 /** 선택 항목을 펼쳐 처리 대상 파일 목록으로 만든다. 같은 파일이 두 번 들어오지 않게 거른다. */
-function collectTargets(uris: vscode.Uri[]): { filePath: string; basePath: string }[] {
+function collectTargets(uris: vscode.Uri[], notices: RunNotices): { filePath: string; basePath: string }[] {
   const targets: { filePath: string; basePath: string }[] = [];
   const seen = new Set<string>();
 
@@ -329,6 +312,7 @@ function collectTargets(uris: vscode.Uri[]): { filePath: string; basePath: strin
       basePath = resolveBasePath(uri);
     } catch (error) {
       console.error(`Error reading path ${uri.fsPath}:`, error);
+      notices.unreadable.push(`${path.basename(uri.fsPath)} (${describeFailure(error)})`);
       continue;
     }
 
@@ -350,36 +334,8 @@ function collectTargets(uris: vscode.Uri[]): { filePath: string; basePath: strin
 }
 
 function reportNotices(notices: RunNotices): void {
-  const summarize = (paths: string[]) =>
-    paths.length <= 3 ? paths.join(', ') : `${paths.slice(0, 3).join(', ')} and ${paths.length - 3} more`;
-
-  if (notices.skippedLarge.length > 0) {
-    vscode.window.showWarningMessage(
-      `Skipped ${notices.skippedLarge.length} file(s) over the size limit: ${summarize(notices.skippedLarge)}`
-    );
-  }
-  if (notices.failedDocuments.length > 0) {
-    vscode.window.showWarningMessage(
-      `Failed to extract ${notices.failedDocuments.length} document(s): ${summarize(notices.failedDocuments)}`
-    );
-  }
-  if (notices.incompleteDocuments.length > 0) {
-    vscode.window.showWarningMessage(
-      `Extracted incompletely: ${summarize(notices.incompleteDocuments)}`
-    );
-  }
-  if (notices.unsupportedDocuments.length > 0) {
-    vscode.window.showWarningMessage(
-      `Skipped ${notices.unsupportedDocuments.length} document(s) in a format that cannot be ` +
-      `extracted: ${summarize(notices.unsupportedDocuments)}. ` +
-      `Save them as DOCX, XLSX, PPTX, PDF, or HWPX to include them.`
-    );
-  }
-  if (notices.omittedForTotalSize > 0) {
-    vscode.window.showWarningMessage(
-      `Copy reached the ${Math.round(MAX_TOTAL_SIZE / (1024 * 1024))} MB limit — ` +
-      `${notices.omittedForTotalSize} more file(s) were not included.`
-    );
+  for (const message of buildNoticeMessages(notices, MAX_TOTAL_SIZE)) {
+    vscode.window.showWarningMessage(message);
   }
 }
 
@@ -395,8 +351,8 @@ export function activate(context: vscode.ExtensionContext) {
           return;
         }
 
-        const targets = collectTargets(selection);
         const notices = createNotices();
+        const targets = collectTargets(selection, notices);
 
         const processedFiles = await vscode.window.withProgress(
           {

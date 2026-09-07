@@ -26,6 +26,7 @@ This is useful for easy pasting into GPT and querying them.
 
 ### Smart Features
 - **File Structure**: Automatically generates a tree structure for multiple files
+- **Stable Order**: Files always appear in the same order the tree shows — directories first, then by name — so the same selection produces the same output on any machine
 - **File Filtering**: Recognises 30+ languages and formats, and falls back to content analysis for anything else
 - **Encoding**: Files that are not valid UTF-8 are decoded through the editor, so the copy matches what you see. Legacy encodings (CP949, Shift_JIS, …) are detected when `files.autoGuessEncoding` is enabled, or you can set `files.encoding` for the workspace
 - **Size Limits**: Text files over 3MB and documents over 20MB are skipped; a single copy stops at 20MB in total. Whatever was skipped or left out is reported once at the end

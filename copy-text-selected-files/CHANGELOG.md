@@ -8,6 +8,10 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 ### Added
 
+- When a document cannot be extracted, the reason is now shown alongside the file name instead
+  of only the path, so an encrypted or damaged file is distinguishable from an unsupported one.
+- Files that could not be read at all (permissions, a locked file, a path that disappeared) were
+  dropped without a trace. They are now reported too.
 - Documents in a format the extractor cannot read (`.doc`, `.xls`, `.ppt`, `.odt`, `.ods`,
   `.odp`) are now reported instead of disappearing. They were classified as binary and skipped
   without explanation, so there was no way to tell why one file in a selection went missing.
