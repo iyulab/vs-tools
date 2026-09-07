@@ -27,8 +27,11 @@
 
 검증 체계 자체는 섰다(완료분은 [HISTORY.md](HISTORY.md)). 남은 구멍은 픽스처다.
 
-- [ ] **내용이 있는 HWP/HWPX 픽스처 확보** — 현재 샘플은 본문이 각각 10자·34자뿐이라
-      회귀는 잡아도 추출 **품질**은 보증하지 못한다 (감사 F-11)
+- [x] **HWPX**: `test-files/rich.hwpx`(453자·10문단) 신설 + 기대값을 조각 배열로 확장.
+      유래·재생성 절차는 `test-files/README.md` (cycle-05)
+- [ ] **바이너리 `.hwp`**: 여전히 본문 10자라 스모크 테스트 수준이다. 이 형식은 손으로 만들 수
+      없어 사람 판단이 필요하다 — `@iyulab/unhwp` 의 픽스처 활용 / 한컴 제품으로 직접 저장 /
+      현 상태 유지 중 택1 (감사 F-11 잔여)
 
 ## Phase 3 — CI
 
@@ -47,9 +50,13 @@
 - [ ] 디렉터리명 오타 `CopyTextInSolutionExeplorer` → `CopyTextInSolutionExplorer`,
       네임스페이스 혼재(`…Exeplorer` / `…Explorer`) 정리. **빌드 검증 수단 확보가 선행조건** —
       MSBuild 없이 옮기면 깨진 것을 알 수 없다 (감사 F-26)
-- [ ] 두 확장의 빌드 재현 확인 (VSSDK 17.9 / 17.12 PackageReference).
-      **개발 머신에는 수단이 없음이 실측됨**(cycle-02: `vswhere` 는 SSMS 만 찾고, 레거시 csproj 는
-      `dotnet` 으로 빌드되지 않는다) → 경로는 CI 의 windows 러너 잡
+- [x] 빌드 검증 **수단** 확보 — `.github/workflows/verify-legacy.yml`(windows 러너, 솔루션 2종
+      매트릭스). 개발 머신에는 수단이 없음이 실측됐다(cycle-02) (cycle-04)
+- [ ] **첫 실행으로 베이스라인 확인** — push 시점. 러너 이미지에 VS 2022 17.14 · VSSDK 컴포넌트 ·
+      4.7.2/4.8 타게팅 팩이 있고 NuGet pin 도 전부 실재함을 확인했으나 실행은 미검증
+- [ ] **VSSDK/SDK pin 최신화** — `Microsoft.VisualStudio.SDK` 17.9·17.12 → 17.14.40265,
+      `Microsoft.VSSDK.BuildTools` → 18.9.820(VS 2026 세대). **베이스라인 초록 확인이 선행조건** —
+      먼저 올리면 첫 실패의 원인이 pin 인지 워크플로인지 가릴 수 없다 (cycle-04)
 - [ ] **서명 제거** — `SignAssembly=false` + `Key.snk` 삭제 (HD-04 결정 완료).
       위 빌드 재현 확인이 선행조건 — identity 변경의 영향을 확인할 수단이 먼저 있어야 한다.
       이력 재작성은 채택하지 않는다(이미 공개된 키는 회수 불가, 비용 대비 효과 없음)

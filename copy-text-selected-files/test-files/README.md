@@ -1,0 +1,37 @@
+# Test fixtures
+
+Sample documents used by `npm run verify-extract` and by the extension-host test suite.
+They are excluded from the published package (`.vscodeignore`).
+
+| File | Origin | Body text |
+|---|---|---|
+| `sample.pdf` | Lorem ipsum sample | 591 chars |
+| `sample.docx` / `sample.xlsx` / `sample.pptx` | Office samples | 9.8k / 3.5k / 2.3k chars |
+| `sample.hwp` | Hancom-produced, minimal | **10 chars** — effectively empty |
+| `sample.hwpx` | Hancom-produced, minimal | **34 chars** — effectively empty |
+| `rich.hwpx` | Derived from `sample.hwpx` (see below) | 453 chars, 10 paragraphs |
+
+## Why `rich.hwpx` exists
+
+`sample.hwp` and `sample.hwpx` carry almost no body text, so a check that they extract to
+*something* proves only that the pipeline runs — an extractor that dropped every paragraph but
+the first would still pass. `rich.hwpx` is the fixture that makes the assertion mean something:
+it exercises paragraph ordering, mixed Korean/Latin text, digits, and punctuation that has to
+survive XML escaping.
+
+## How `rich.hwpx` was made
+
+HWPX is a ZIP container. `rich.hwpx` is `sample.hwpx` with extra `<hp:p>` paragraphs appended to
+`Contents/section0.xml`, copying the structure of the paragraph that file already contained; every
+other entry is byte-identical, and the original compression method of each entry is preserved.
+Nothing was taken from a third party, so the fixture carries no licensing question.
+
+To regenerate or extend it, read `Contents/section0.xml` out of `sample.hwpx`, reuse its last
+`<hp:p>` element as a template (changing `id` and the `<hp:t>` text), and rewrite the archive
+entry by entry. Then update the expectations in `src/verify/extract-check.ts`.
+
+## Known gap
+
+The binary `.hwp` format (a compound-file container with compressed record streams) cannot be
+authored by hand the way HWPX can, so `sample.hwp` remains effectively empty and the binary HWP
+parser is still only smoke-tested.

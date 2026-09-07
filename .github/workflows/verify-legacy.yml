@@ -1,0 +1,56 @@
+name: Verify (Visual Studio extensions)
+
+# CopyFolderTree / CopyTextInSolutionExplorer 는 레거시 형식의 VSIX 프로젝트라
+# 전체 MSBuild 를 요구한다 — dotnet CLI 로는 빌드되지 않고, 개발 머신에 Visual Studio 가
+# 없으면 아무도 이들이 여전히 빌드되는지 확인할 수 없다. 이 워크플로가 그 수단이다.
+#
+# 확장(copy-text-selected-files)과 트리거를 분리한 이유: 경로 필터는 워크플로 단위라
+# 한 파일에 합치면 확장만 고친 커밋도 매번 VS SDK 복원(수백 MB)을 돌게 된다.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'CopyFolderTree/**'
+      - 'CopyTextInSolutionExeplorer/**'
+      - '.github/workflows/verify-legacy.yml'
+  pull_request:
+    paths:
+      - 'CopyFolderTree/**'
+      - 'CopyTextInSolutionExeplorer/**'
+      - '.github/workflows/verify-legacy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: CopyFolderTree
+            solution: CopyFolderTree/CopyFolderTree.sln
+          - name: CopyTextInSolutionExplorer
+            solution: CopyTextInSolutionExeplorer/CopyTextInSolutionExplorer.sln
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: microsoft/setup-msbuild@v3
+
+      # 두 프로젝트 모두 Microsoft.VSSDK.BuildTools 를 PackageReference 로 갖는다 —
+      # 이 패키지가 VSSDK MSI·확장 개발 워크로드 없이 VSIX 를 빌드하기 위한 targets 를 제공한다.
+      - name: Restore
+        run: msbuild "${{ matrix.solution }}" -t:Restore -p:Configuration=Release
+
+      - name: Build
+        run: msbuild "${{ matrix.solution }}" -p:Configuration=Release
+
+      # .vsix 는 업로드하지 않는다 — CI 는 검증만 하고, artifact 보관은 스토리지 쿼터를 쓴다.

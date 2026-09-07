@@ -10,14 +10,32 @@ import * as vscode from 'vscode';
 const FIXTURE_DIR = path.resolve(__dirname, '../../test-files');
 const COMMAND = 'copy-text-selected-files.copyFilesContent';
 
+// 명령이 클립보드에 쓰기 전에 읽어버리지 않도록, 명령 실행 전에 표식을 넣고 그것이 바뀔 때까지
+// 기다린다. writeText 의 프로미스가 풀린 뒤에도 큰 페이로드는 OS 클립보드에 늦게 도착할 수
+// 있어서다 — 이걸 무시하면 이 스위트가 간헐적으로 깨지고, 실패가 다음 테스트까지 번진다.
+const SENTINEL = '<<nothing was copied>>';
+
+function delay(ms: number): Promise<void> {
+	return new Promise(resolve => setTimeout(resolve, ms));
+}
+
 async function copyAndRead(...uris: vscode.Uri[]): Promise<string> {
-	await vscode.env.clipboard.writeText('');
+	await vscode.env.clipboard.writeText(SENTINEL);
 	if (uris.length === 1) {
 		await vscode.commands.executeCommand(COMMAND, uris[0]);
 	} else {
 		await vscode.commands.executeCommand(COMMAND, uris[0], uris);
 	}
-	return vscode.env.clipboard.readText();
+
+	for (let attempt = 0; attempt < 40; attempt++) {
+		const text = await vscode.env.clipboard.readText();
+		if (text !== SENTINEL) {
+			return text;
+		}
+		await delay(50);
+	}
+	// 표식이 그대로면 명령이 아무것도 복사하지 않은 것이다(예: 바이너리만 선택된 경우).
+	return '';
 }
 
 suite('Extension Test Suite', () => {

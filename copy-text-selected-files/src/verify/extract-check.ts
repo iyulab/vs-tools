@@ -13,19 +13,36 @@ const FIXTURE_DIR = path.resolve(__dirname, "../../test-files");
 // ⚠ sample.hwp / sample.hwpx 는 픽스처 자체가 사실상 비어 있다 — 원본의 본문이 각각
 // 10자("Google")·34자(2개 텍스트런)뿐이라 실측했다. 추출기 결함이 아니라 샘플 결함이며,
 // 이 두 케이스는 회귀 감지용 하한일 뿐 추출 품질을 보증하지 않는다.
+// HWPX 쪽은 rich.hwpx 가 그 구멍을 메운다(아래). **바이너리 .hwp 는 아직 비어 있다** —
+// 그 형식은 손으로 만들 수 없어서다. 파일 유래와 재생성 방법은 test-files/README.md.
 interface ExtractCase {
   file: string;
-  expect: string;
+  // 기대 문자열은 여러 개 걸 수 있다 — 문서의 처음만 확인하면 중간이 잘려도 통과한다.
+  expect: string[];
   minLength: number;
 }
 
 const CASES: ExtractCase[] = [
-  { file: "sample.pdf", expect: "Lorem ipsum dolor sit amet", minLength: 500 },
-  { file: "sample.docx", expect: "시 험 합 의 서", minLength: 9000 },
-  { file: "sample.xlsx", expect: "INVOICE", minLength: 3000 },
-  { file: "sample.pptx", expect: "인천교통공사", minLength: 2000 },
-  { file: "sample.hwp", expect: "Google", minLength: 6 },
-  { file: "sample.hwpx", expect: "한글과컴퓨터", minLength: 30 },
+  { file: "sample.pdf", expect: ["Lorem ipsum dolor sit amet"], minLength: 500 },
+  { file: "sample.docx", expect: ["시 험 합 의 서"], minLength: 9000 },
+  { file: "sample.xlsx", expect: ["INVOICE"], minLength: 3000 },
+  { file: "sample.pptx", expect: ["인천교통공사"], minLength: 2000 },
+  { file: "sample.hwp", expect: ["Google"], minLength: 6 },
+  { file: "sample.hwpx", expect: ["한글과컴퓨터"], minLength: 30 },
+  // 내용이 있는 표본. 위 sample.* 이 "파이프라인이 돈다"만 보증한다면 이 케이스가
+  // "본문이 온전히 옮겨진다"를 보증한다 — 처음·중간·끝과 특수문자·라틴·숫자를 함께 건다.
+  {
+    file: "rich.hwpx",
+    expect: [
+      "문서 추출 검증용 표본",
+      "mixed script line 1234",
+      "3.14159, 1,000,000, 2026-09-07",
+      "() [] {} <> & \" ' 와 같은 기호가 사라지지 않아야 한다",
+      "English sentence to confirm that Latin text survives the round trip",
+      "마지막 문단.",
+    ],
+    minLength: 440,
+  },
 ];
 
 async function main(): Promise<void> {
@@ -44,8 +61,9 @@ async function main(): Promise<void> {
       if (markdown.trim().length < minLength) {
         throw new Error(`too short: ${markdown.trim().length} chars < ${minLength} expected`);
       }
-      if (!markdown.includes(expect)) {
-        throw new Error(`expected text not found: ${JSON.stringify(expect)}`);
+      const missing = expect.filter((fragment) => !markdown.includes(fragment));
+      if (missing.length > 0) {
+        throw new Error(`expected text not found: ${missing.map((m) => JSON.stringify(m)).join(", ")}`);
       }
       if (warning) {
         throw new Error(`parser reported incomplete extraction: ${warning}`);
