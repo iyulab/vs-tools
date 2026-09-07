@@ -26,9 +26,6 @@
     "explorer",
     "gpt"
   ],
-  "activationEvents": [
-    "onCommand:copy-text-selected-files.copyFilesContent"
-  ],
   "main": "./dist/extension.js",
   "contributes": {
     "menus": {
@@ -60,26 +57,28 @@
     "watch": "webpack --watch",
     "compile-tests": "tsc -p ./",
     "watch-tests": "tsc -watch -p ./",
-    "pretest": "npm run compile-tests && npm run lint",
-    "lint": "eslint src --ext ts",
+    "pretest": "npm run compile && npm run compile-tests && npm run lint",
+    "lint": "eslint src",
     "test": "vscode-test",
     "verify-extract": "npm run compile-tests && node ./out/verify/extract-check.js",
+    "package": "vsce package",
     "publish": "vsce publish"
   },
   "devDependencies": {
     "@types/mime-types": "^3.0.1",
     "@types/mocha": "^10.0.10",
-    "@types/node": "^22.0.0",
-    "@types/vscode": "^1.96.0",
-    "@typescript-eslint/eslint-plugin": "^8.54.0",
-    "@typescript-eslint/parser": "^8.54.0",
-    "@vscode/test-cli": "^0.0.12",
-    "@vscode/test-electron": "^2.5.2",
-    "eslint": "^9.39.0",
+    "@types/node": "^20.19.43",
+    "@types/vscode": "1.96.0",
+    "@typescript-eslint/eslint-plugin": "^8.69.0",
+    "@typescript-eslint/parser": "^8.69.0",
+    "@vscode/test-cli": "^0.0.15",
+    "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^3.9.2",
+    "eslint": "^10.10.0",
     "ts-loader": "^9.6.2",
     "typescript": "^5.9.3",
-    "webpack": "^5.108.4",
-    "webpack-cli": "^7.2.1"
+    "webpack": "^5.110.3",
+    "webpack-cli": "^7.2.3"
   },
   "dependencies": {
     "@iyulab/undoc": "^0.9.0",
