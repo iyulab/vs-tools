@@ -72,17 +72,37 @@ Please choose a more distinct name to avoid confusion.
   즉 Eclipse 계정·Publisher Agreement·토큰 발급은 이미 유효하다.
 - 충돌 상대 `JyuLab`(`GET /api/JyuLab`)은 **확장이 0개이고 unverified인 빈 네임스페이스**다.
   대문자 J와 소문자 i의 시각적 유사성 때문에 걸린 것으로, 실체 있는 퍼블리셔와의 충돌이 아니다.
-- 이 이름이 오히려 `iyulab`을 겨냥한 typosquat일 가능성도 배제할 수 없다 —
-  이의제기 시 함께 언급할 근거가 된다.
+- `JyuLab`의 생성 시점·소유자는 공개 API로 확인되지 않는다. **"typosquat이다"라고 단정할 근거는
+  없으므로 이의제기에 그 주장을 넣지 않는다** — 뒷받침할 수 없는 비난은 청구의 신뢰만 깎는다.
+  확인된 사실("확장 0개, unverified")만으로 충분하다.
 
 **해소 경로 (둘 다 사람 결정 필요)**
 
 | 안 | 내용 | 평가 |
 |---|---|---|
 | **A. 이의제기** | `EclipseFdn/open-vsx.org`에 이슈를 열어 `iyulab` 네임스페이스를 요청. 근거: MS Marketplace에서 2024-03부터 `iyulab` 퍼블리셔로 게시 중(도메인 iyulab.com), 충돌 상대는 빈 unverified 네임스페이스 | **권장**. 확장 identity가 두 레지스트리에서 동일하게 유지된다 |
-| B. 다른 이름 사용 | 예: `iyulab-dev`. `ovsx`는 `package.json`의 `publisher`로 네임스페이스를 정하므로 **매니페스트를 고쳐야 하고**, 그러면 포크 사용자에게는 확장 ID가 달라진다 | 비권장. 레지스트리별 identity 분열은 그 자체로 기술부채 |
+| B. 다른 이름 사용 | 예: `iyulab-dev`. **`ovsx publish --help` 확인 결과 네임스페이스/퍼블리셔 override 플래그가 없다** — 네임스페이스는 `package.json`의 `publisher`로만 결정되므로 매니페스트를 고쳐야 하고, 그러면 포크 사용자에게는 확장 ID가 달라진다 | 비권장. 레지스트리별 identity 분열은 그 자체로 기술부채 |
 
-A안의 이슈 생성은 제3자 리포 대상이라 중앙지침 §5상 **사람 게이트**다 — Claude가 열지 않는다.
+**A안 구체 절차 (선례 확인됨)**
+
+`EclipseFdn/open-vsx.org`에 같은 유형의 이슈가 다수 있고 **전부 네임스페이스 부여로 종결**됐다:
+[#12681](https://github.com/EclipseFdn/open-vsx.org/issues/12681) `epidev` vs `apidev`,
+[#12570](https://github.com/EclipseFdn/open-vsx.org/issues/12570) `aiolabs` vs `Aipolabs`.
+유사성 검사는 "필요 여부"가 아니라 "활성화 여부"만 보고 걸리는 것이라, 관리자가 admin
+인터페이스에서 직접 생성해 주는 것이 확립된 처리 방식이다.
+
+1. 이슈 템플릿 **`Claim namespace ownership`**(`.github/ISSUE_TEMPLATE/claim-namespace-ownership.yml`)으로
+   이슈를 연다. 제목 관례: `Namespace request: iyulab (similarity check blocks against JyuLab)`.
+2. 본문에 담을 근거:
+   - 거부 메시지 원문
+   - `iyulab`은 GitHub 조직명이자 MS Marketplace 퍼블리셔명 — 2024-03-16부터 게시 중
+   - 충돌 상대 `JyuLab`은 확장 0개·unverified
+3. 관리자가 네임스페이스를 생성한 뒤 **Marketplace 퍼블리셔 소유 확인**을 요구한다. 선례상 세 가지 중 택1:
+   - `iyulab.com`에 DNS TXT 레코드
+   - 회사 도메인 이메일로 `openvsx@eclipse-foundation.org` 발송
+   - Marketplace 퍼블리셔에 Open VSX 관리자 계정을 **임시 Reader**로 초대(확인 후 제거)
+
+이슈 생성은 제3자 리포 대상이라 중앙지침 §5상 **사람 게이트**다 — Claude가 열지 않는다.
 
 ### 완료된 선행 항목 (커밋 `13f49b1`)
 
