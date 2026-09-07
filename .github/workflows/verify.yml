@@ -1,0 +1,67 @@
+name: Verify
+
+# 검증만 한다. 릴리스(package/publish)는 별도 워크플로로, 첫 수동 게시가 성공한 뒤에 만든다.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'copy-text-selected-files/**'
+      - '.github/workflows/verify.yml'
+  pull_request:
+    paths:
+      - 'copy-text-selected-files/**'
+      - '.github/workflows/verify.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 같은 브랜치에서 새 푸시가 오면 진행 중인 실행을 취소한다.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: copy-text-selected-files
+
+jobs:
+  verify:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    # Electron 이 헤드리스에서 멈추면 기본 한도(6시간)까지 러너를 붙잡는다.
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          # verify-extract 는 시스템 Node 에서 WASM 모듈을 import 한다. 24 에서 동작을 실측했고,
+          # 하위 버전은 이 import 에 플래그가 필요할 수 있어 낮추지 않는다.
+          node-version: 24
+          cache: npm
+          cache-dependency-path: copy-text-selected-files/package-lock.json
+
+      - run: npm ci
+
+      - run: npm run lint
+
+      - name: Build (production bundle)
+        run: npm run vscode:prepublish
+
+      - name: Verify document extraction
+        run: npm run verify-extract
+
+      # 확장 호스트 테스트는 .vscode-test.mjs 의 버전 매트릭스(1.74 하한 + stable)를 각각 돈다.
+      # Linux 러너에는 디스플레이가 없으므로 xvfb 로 감싼다.
+      - name: Test (VS Code 1.74 + stable)
+        run: xvfb-run -a npm test
+        if: runner.os == 'Linux'
+
+      - name: Test (VS Code 1.74 + stable)
+        run: npm test
+        if: runner.os != 'Linux'

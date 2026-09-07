@@ -1,6 +1,6 @@
 # Copy Text of Selected Files
 
-<img src="https://raw.githubusercontent.com/iyulab/public/main/images/screenshot.png" width="430" />
+<img src="https://raw.githubusercontent.com/iyulab/vs-tools/main/copy-text-selected-files/screenshot.png" width="430" />
 
 This Visual Studio Code extension enables users to directly copy the contents of selected files to the clipboard.
 This command can save the selected files to the clipboard as markdown consisting of a header and codeblock.
@@ -28,7 +28,7 @@ This is useful for easy pasting into GPT and querying them.
 - **File Structure**: Automatically generates a tree structure for multiple files
 - **File Filtering**: Recognises 30+ languages and formats, and falls back to content analysis for anything else
 - **Encoding**: Files that are not valid UTF-8 are decoded through the editor, so the copy matches what you see. Legacy encodings (CP949, Shift_JIS, …) are detected when `files.autoGuessEncoding` is enabled, or you can set `files.encoding` for the workspace
-- **Size Limit**: Text files larger than 3MB and documents larger than 20MB are skipped, reported once at the end
+- **Size Limits**: Text files over 3MB and documents over 20MB are skipped; a single copy stops at 20MB in total. Whatever was skipped or left out is reported once at the end
 - **Directory Filtering**: Excludes hidden files and common build directories (node_modules, out, dist, build)
 - **Progress Feedback**: Shows progress while reading, can be cancelled, and reports the number of files processed ("5 files copied to clipboard!")
 
@@ -141,6 +141,12 @@ The extension intelligently detects and processes text-based files:
 - **Scripts**: Shell scripts, PowerShell, Batch, SQL, Dockerfile, Makefile, Terraform
 - **Documents (extracted to Markdown)**: PDF, Word (DOCX), Excel (XLSX), PowerPoint (PPTX), HWP, HWPX
 - **Binary Detection**: Automatically skips other binary files using smart content analysis
+
+## Requirements
+
+Visual Studio Code **1.74** or later. Every API this extension uses predates 1.74, and the
+document extractors are verified against that runtime, so it also installs on VS Code-based
+editors that track an older base.
 
 ## Installation
 

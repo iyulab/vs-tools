@@ -15,3 +15,5 @@ eslint.config.js
 **/*.ts
 **/.vscode-test.*
 *.vsix
+# README 는 절대 URL 로 이미지를 불러온다 — 패키지 안의 사본은 읽히지 않는다
+screenshot.png

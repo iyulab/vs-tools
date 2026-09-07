@@ -8,10 +8,10 @@
     "url": "https://github.com/iyulab/vs-tools"
   },
   "icon": "logo_128.png",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "license": "MIT",
   "engines": {
-    "vscode": "^1.96.0"
+    "vscode": "^1.74.0"
   },
   "categories": [
     "Other"
@@ -55,7 +55,8 @@
     "vscode:prepublish": "webpack --mode production",
     "compile": "webpack",
     "watch": "webpack --watch",
-    "compile-tests": "tsc -p ./",
+    "clean": "node -e \"require('fs').rmSync('out', { recursive: true, force: true })\"",
+    "compile-tests": "npm run clean && tsc -p ./",
     "watch-tests": "tsc -watch -p ./",
     "pretest": "npm run compile && npm run compile-tests && npm run lint",
     "lint": "eslint src",
@@ -67,8 +68,8 @@
   "devDependencies": {
     "@types/mime-types": "^3.0.1",
     "@types/mocha": "^10.0.10",
-    "@types/node": "^20.19.43",
-    "@types/vscode": "1.96.0",
+    "@types/node": "^16.18.126",
+    "@types/vscode": "1.74.0",
     "@typescript-eslint/eslint-plugin": "^8.69.0",
     "@typescript-eslint/parser": "^8.69.0",
     "@vscode/test-cli": "^0.0.15",

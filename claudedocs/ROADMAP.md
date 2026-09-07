@@ -23,42 +23,33 @@
 - [ ] 기여자 회신 게시 — 초안은 TRIAGE 문서 §9
 - [ ] (선택) verified 배지용 소유권 청구
 
-## Phase 2 — 검증 강화 ✅ 완료 (2026-09-07)
+## Phase 2 — 검증 픽스처 보강
 
-`npm test`가 실제 명령을 실행하는 8개 테스트가 됐고 선언한 하한 VS Code 1.96.0에서 돈다.
-`verify-extract`의 판정도 케이스별 `expect`+`minLength`로 강화됐다. 상세는
-[plans/REVIEW-vs-tools-20260907-code-audit.md](plans/REVIEW-vs-tools-20260907-code-audit.md) §4.
-
-잔여:
+검증 체계 자체는 섰다(완료분은 [HISTORY.md](HISTORY.md)). 남은 구멍은 픽스처다.
 
 - [ ] **내용이 있는 HWP/HWPX 픽스처 확보** — 현재 샘플은 본문이 각각 10자·34자뿐이라
       회귀는 잡아도 추출 **품질**은 보증하지 못한다 (감사 F-11)
 
-## Phase 3 — `engines.vscode` 하한 조정
-
-측정 완료: VS Code 1.96.0 = **Node 20.18.1 / Electron 32.2.6**, 그 위에서 WASM 추출 3종
-(unpdf·undoc·unhwp)이 확장 호스트 테스트로 통과한다. 남은 것은 더 낮은 버전에서 같은 스위트를 돌려보는 것뿐이다.
-
-- [ ] `.vscode-test.mjs`에 하위 버전(예: 1.82 = Node 18) 지정해 스위트 재실행
-- [ ] 통과한 최소값으로 `engines.vscode` 하향, `@types/vscode`도 **같은 값**으로 고정
-      (캐럿 금지 — 감사 F-14가 그 결함이었다)
-- [ ] 하향 후 재게시 — 이 Phase가 포크 설치 가능 범위를 실제로 넓히는 지점이다
-
-## Phase 4 — CI
+## Phase 3 — CI
 
 검증과 릴리스를 분리한다. 검증은 지금 만들 수 있고, 릴리스만 "첫 수동 게시 성공 후"를 기다린다.
 
-- [ ] **검증 워크플로** — lint / compile / test(하한 버전) / verify-extract (감사 F-28)
+- [x] **검증 워크플로** — `.github/workflows/verify.yml` (lint / 프로덕션 번들 / verify-extract /
+      테스트 매트릭스 × OS 3종). ⚠ **첫 실제 실행은 push 시점** — 그때 ubuntu·macos 에서
+      VS Code 1.74 가 뜨는지 판명된다 (cycle-02)
+- [ ] README 검증 배지 — CI 첫 실행이 성공한 뒤에 (깨진 배지를 먼저 심지 않는다)
 - [ ] 태그 트리거 **릴리스** 워크플로 — `vsce package` 1회 → 같은 .vsix를 두 레지스트리에 게시
 - [ ] 시크릿 `VSCE_PAT` / `OVSX_PAT`
 - [ ] artifact 업로드 시 `retention-days` 명시 (중앙지침 §12)
 
-## Phase 5 — 레거시 VS 확장 정리
+## Phase 4 — 레거시 VS 확장 정리
 
 - [ ] 디렉터리명 오타 `CopyTextInSolutionExeplorer` → `CopyTextInSolutionExplorer`,
       네임스페이스 혼재(`…Exeplorer` / `…Explorer`) 정리. **빌드 검증 수단 확보가 선행조건** —
       MSBuild 없이 옮기면 깨진 것을 알 수 없다 (감사 F-26)
-- [ ] 두 확장의 빌드 재현 확인 (VSSDK 17.9 / 17.12 PackageReference)
+- [ ] 두 확장의 빌드 재현 확인 (VSSDK 17.9 / 17.12 PackageReference).
+      **개발 머신에는 수단이 없음이 실측됨**(cycle-02: `vswhere` 는 SSMS 만 찾고, 레거시 csproj 는
+      `dotnet` 으로 빌드되지 않는다) → 경로는 CI 의 windows 러너 잡
 - [ ] **서명 제거** — `SignAssembly=false` + `Key.snk` 삭제 (HD-04 결정 완료).
       위 빌드 재현 확인이 선행조건 — identity 변경의 영향을 확인할 수단이 먼저 있어야 한다.
       이력 재작성은 채택하지 않는다(이미 공개된 키는 회수 불가, 비용 대비 효과 없음)

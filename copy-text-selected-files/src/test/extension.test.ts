@@ -101,6 +101,28 @@ suite('Extension Test Suite', () => {
 		assert.ok(occurrences <= 2, `child.txt appeared ${occurrences} times:\n${text}`);
 	});
 
+	test('stops at the total size limit and says how many files were left out', async () => {
+		// 파일당 한도(3MB)는 통과하지만 합계가 총량 한도(20MB)를 넘는 구성.
+		const folder = path.join(tempDir, 'bulk');
+		fs.mkdirSync(folder, { recursive: true });
+		const chunk = 'x'.repeat(2_500_000);
+		// 상한은 20 MiB(20,971,520)이고, 검사는 각 파일을 읽기 *전에* 한다 —
+		// 즉 마지막 한 파일만큼은 넘어설 수 있다. 9개(22.5MB)로는 8개를 읽은 시점의 누적이
+		// 20,000,000 이라 아직 상한 미만이어서 전부 복사된다. 확실히 넘기려면 더 필요하다.
+		const count = 12; // 12 × 2.5MB = 30MB — 9개째에서 상한을 넘어 나머지가 빠진다
+		for (let i = 0; i < count; i++) {
+			fs.writeFileSync(path.join(folder, `big-${i}.txt`), chunk, 'utf8');
+		}
+
+		const text = await copyAndRead(vscode.Uri.file(folder));
+
+		const headers = (text.match(/^### `/gm) ?? []).length;
+		assert.ok(headers > 0, 'the copy must still contain what fit');
+		assert.ok(headers < count, `expected fewer than ${count} files, got ${headers}`);
+		// 상한 + 마지막 한 파일 이상으로는 커지지 않아야 한다.
+		assert.ok(text.length < 26_000_000, `output should be bounded, got ${text.length}`);
+	});
+
 	test('skips a binary file', async () => {
 		const file = path.join(tempDir, 'blob.bin');
 		fs.writeFileSync(file, Buffer.from([0, 1, 2, 0, 0, 3, 0, 0, 0, 4]));

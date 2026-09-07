@@ -4,7 +4,12 @@
 		"target": "ES2022",
 		"outDir": "out",
 		"lib": [
-			"ES2022"
+			"ES2022",
+			// @iyulab/{unpdf,undoc,unhwp} 의 .d.ts 가 [Symbol.dispose]() 를 선언한다.
+			// 이 lib 를 명시하지 않으면 @types/node 가 우연히 제공하는 선언에 기대게 된다.
+			// 런타임에서 호출하지는 않는다 — free() 를 직접 부르고, 라이브러리도 자기 할당을
+			// if (Symbol.dispose) 로 가드하므로 Node 16(하한)에서 안전하다.
+			"ESNext.Disposable"
 		],
 		"sourceMap": true,
 		"rootDir": "src",

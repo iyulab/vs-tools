@@ -6,6 +6,10 @@ import { isDocumentFile, extractDocument } from "./documentExtractors";
 
 const MAX_FILE_SIZE = 3 * 1024 * 1024; // 3 MB (텍스트 파일)
 const MAX_DOCUMENT_SIZE = 20 * 1024 * 1024; // 20 MB (PDF/Office/HWP 문서, 원본 바이트 기준)
+// 20 MB (한 번의 복사가 모으는 내용의 총량).
+// 파일당 한도만 있으면 파일 수에는 제한이 없어, 큰 저장소를 통째로 선택했을 때 문자열 하나가
+// 확장 호스트 메모리를 밀어낸다. 이 확장의 용도(LLM 에 붙여넣기)에서 그만한 양은 어차피 쓸 수 없다.
+const MAX_TOTAL_SIZE = 20 * 1024 * 1024;
 
 interface FileProcessingResult {
   content: string;
@@ -31,10 +35,12 @@ interface RunNotices {
   skippedLarge: string[];
   failedDocuments: string[];
   incompleteDocuments: string[];
+  // 총량 한도에 걸려 아예 읽지 않은 파일 수. 0 이면 잘리지 않았다.
+  omittedForTotalSize: number;
 }
 
 function createNotices(): RunNotices {
-  return { skippedLarge: [], failedDocuments: [], incompleteDocuments: [] };
+  return { skippedLarge: [], failedDocuments: [], incompleteDocuments: [], omittedForTotalSize: 0 };
 }
 
 async function getSelectedFiles(): Promise<vscode.Uri[]> {
@@ -334,6 +340,12 @@ function reportNotices(notices: RunNotices): void {
       `Extracted incompletely: ${summarize(notices.incompleteDocuments)}`
     );
   }
+  if (notices.omittedForTotalSize > 0) {
+    vscode.window.showWarningMessage(
+      `Copy reached the ${Math.round(MAX_TOTAL_SIZE / (1024 * 1024))} MB limit — ` +
+      `${notices.omittedForTotalSize} more file(s) were not included.`
+    );
+  }
 }
 
 export function activate(context: vscode.ExtensionContext) {
@@ -359,15 +371,24 @@ export function activate(context: vscode.ExtensionContext) {
           },
           async (progress, token) => {
             const results: FileProcessingResult[] = [];
+            let totalSize = 0;
             for (let i = 0; i < targets.length; i++) {
               if (token.isCancellationRequested) {
                 return null;
+              }
+              // 총량 한도에 도달하면 남은 파일은 읽지 않는다. 이미 모은 것은 그대로 복사하고,
+              // 몇 개가 빠졌는지 알린다 — 조용히 잘린 복사본이 온전한 것처럼 붙여넣어지는 편이
+              // 아무것도 복사되지 않는 것보다 나쁘다.
+              if (totalSize >= MAX_TOTAL_SIZE) {
+                notices.omittedForTotalSize = targets.length - i;
+                break;
               }
               const { filePath, basePath } = targets[i];
               progress.report({ message: `${i + 1}/${targets.length}` });
               const result = await processFile(filePath, basePath, notices);
               if (result) {
                 results.push(result);
+                totalSize += result.content.length;
               }
             }
             return results;
