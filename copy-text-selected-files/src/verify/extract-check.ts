@@ -35,6 +35,8 @@ const CASES: ExtractCase[] = [
   { file: "rich.doc", expect: ["레거시 문서 추출 검증용 표본", "mixed script line 1234", "| Widget | 42 |", "legacy doc tail marker"], minLength: 150 },
   { file: "rich.xls", expect: ["## Inventory", "| 사과 apple | 1200 | 3 | 3600 |", "## Second", "legacy xls tail marker"], minLength: 150 },
   { file: "rich.ppt", expect: ["레거시 발표 표본", "## Slide 2", "legacy ppt tail marker", "speaker notes marker"], minLength: 120 },
+  // 바이너리 .hwp — 지금까지 이 경로는 본문 10자짜리 표본으로 스모크만 됐다. 한컴오피스가 직접 저장한 원본 텍스트 표본이다.
+  { file: "rich.hwp", expect: ["바이너리 HWP 추출 검증용 표본", "mixed script line 1234", "3.14159, 1,000,000, 2026-12-02", "legacy hwp tail marker"], minLength: 120 },
   // 내용이 있는 표본. 위 sample.* 이 "파이프라인이 돈다"만 보증한다면 이 케이스가
   // "본문이 온전히 옮겨진다"를 보증한다 — 처음·중간·끝과 특수문자·라틴·숫자를 함께 건다.
   {

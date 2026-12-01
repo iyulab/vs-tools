@@ -94,6 +94,14 @@ suite('Extension Test Suite', () => {
 		assert.ok(text.includes('Lorem ipsum dolor sit amet'), text.slice(0, 300));
 	});
 
+	test('extracts a binary hwp with real body text in the extension host', async () => {
+		const text = await copyAndRead(vscode.Uri.file(path.join(FIXTURE_DIR, 'rich.hwp')));
+
+		assert.ok(text.includes('### `rich.hwp`'), text.slice(0, 200));
+		assert.ok(text.includes('mixed script line 1234'), text.slice(0, 300));
+		assert.ok(text.includes('legacy hwp tail marker'), 'the last paragraph must survive, not only the first');
+	});
+
 	test('extracts an hwpx in the extension host', async () => {
 		const text = await copyAndRead(vscode.Uri.file(path.join(FIXTURE_DIR, 'sample.hwpx')));
 
