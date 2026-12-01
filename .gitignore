@@ -361,3 +361,6 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Process records and agent instructions stay local — this repository is public.
+claudedocs/
+CLAUDE.md
