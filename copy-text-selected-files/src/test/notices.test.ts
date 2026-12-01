@@ -36,7 +36,7 @@ suite('run notices', () => {
 		notices.unreadable.push('locked.txt (EACCES)');
 		notices.failedDocuments.push('broken.pdf (encrypted)');
 		notices.incompleteDocuments.push('partial.pdf (some pages could not be read)');
-		notices.unsupportedDocuments.push('old.doc');
+		notices.unsupportedDocuments.push('old.odt');
 		notices.omittedForTotalSize = 4;
 
 		const messages = buildNoticeMessages(notices, 20 * 1024 * 1024);
@@ -47,7 +47,7 @@ suite('run notices', () => {
 		// 실패한 문서는 경로만이 아니라 사유까지 실려야 한다.
 		assert.ok(messages.some(m => m.includes('Failed to extract') && m.includes('(encrypted)')));
 		assert.ok(messages.some(m => m.includes('Extracted incompletely')));
-		assert.ok(messages.some(m => m.includes('old.doc') && m.includes('Save them as')));
+		assert.ok(messages.some(m => m.includes('old.odt') && m.includes('Save them as')));
 		assert.ok(messages.some(m => m.includes('20 MB limit') && m.includes('4 more file(s)')));
 	});
 

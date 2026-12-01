@@ -3,7 +3,7 @@
 // vscode 에 의존하지 않으므로 시스템 Node 에서 직접 실행한다 (npm run verify-extract).
 // vscode-test(Electron) 글롭(out/test/**/*.test.js)에 걸리지 않도록 out/verify/ 아래에 둔다.
 import * as path from "path";
-import { extractDocument, isDocumentFile } from "../documentExtractors";
+import { extractDocument, isDocumentFile, supportedDocumentExtensions } from "../documentExtractors";
 
 const FIXTURE_DIR = path.resolve(__dirname, "../../test-files");
 
@@ -25,10 +25,16 @@ interface ExtractCase {
 const CASES: ExtractCase[] = [
   { file: "sample.pdf", expect: ["Lorem ipsum dolor sit amet"], minLength: 500 },
   { file: "sample.docx", expect: ["시 험 합 의 서"], minLength: 9000 },
-  { file: "sample.xlsx", expect: ["INVOICE"], minLength: 3000 },
+  // minLength 2000: undoc 0.29 가 표 셀 패딩을 줄여 같은 내용이 3450→2250자로 나온다(토큰 집합·줄 수 동일, 2026-12-02 실측).
+  { file: "sample.xlsx", expect: ["INVOICE", "SOLD TO", "QUANTITY", "Sales Tax Rate"], minLength: 2000 },
   { file: "sample.pptx", expect: ["인천교통공사"], minLength: 2000 },
   { file: "sample.hwp", expect: ["Google"], minLength: 6 },
   { file: "sample.hwpx", expect: ["한글과컴퓨터"], minLength: 30 },
+  // 97-2003 레거시 Office. 원본 텍스트로 새로 만든 표본이다(유래·재생성: test-files/README.md).
+  // 표·수식 결과·둘째 시트·발표자 노트까지 걸어 "첫 문단만 남기는" 추출기를 가린다.
+  { file: "rich.doc", expect: ["레거시 문서 추출 검증용 표본", "mixed script line 1234", "| Widget | 42 |", "legacy doc tail marker"], minLength: 150 },
+  { file: "rich.xls", expect: ["## Inventory", "| 사과 apple | 1200 | 3 | 3600 |", "## Second", "legacy xls tail marker"], minLength: 150 },
+  { file: "rich.ppt", expect: ["레거시 발표 표본", "## Slide 2", "legacy ppt tail marker", "speaker notes marker"], minLength: 120 },
   // 내용이 있는 표본. 위 sample.* 이 "파이프라인이 돈다"만 보증한다면 이 케이스가
   // "본문이 온전히 옮겨진다"를 보증한다 — 처음·중간·끝과 특수문자·라틴·숫자를 함께 건다.
   {
@@ -37,7 +43,8 @@ const CASES: ExtractCase[] = [
       "문서 추출 검증용 표본",
       "mixed script line 1234",
       "3.14159, 1,000,000, 2026-09-07",
-      "() [] {} <> & \" ' 와 같은 기호가 사라지지 않아야 한다",
+      // unhwp 0.24 는 markdown 구문 문자 `[` `]` 를 이스케이프한다 — 기호는 보존되고 표기만 달라졌다.
+      "() \\[\\] {} <> & \" ' 와 같은 기호가 사라지지 않아야 한다",
       "English sentence to confirm that Latin text survives the round trip",
       "마지막 문단.",
     ],
@@ -45,8 +52,26 @@ const CASES: ExtractCase[] = [
   },
 ];
 
+// undoc 가 읽는다고 선언한 확장자가 우리 목록에 모두 있는지 대조한다. 두 번째 사본은 업스트림이
+// 새 형식을 배우는 순간 조용히 낡는다 — 비교하는 것이 없으면 아무도 모른다(undoc supportedFormats() 문서).
+async function checkOfficeExtensionDrift(): Promise<string | undefined> {
+  const undoc: { supportedFormats(): string } = await import("@iyulab/undoc");
+  const upstream = (JSON.parse(undoc.supportedFormats()) as { extension: string }[]).map((f) => `.${f.extension}`);
+  const ours = new Set(supportedDocumentExtensions());
+  const missing = upstream.filter((ext) => !ours.has(ext));
+  return missing.length > 0 ? `undoc reads ${missing.join(", ")} but supportedDocumentExtensions() does not list it` : undefined;
+}
+
 async function main(): Promise<void> {
   let failures = 0;
+
+  const drift = await checkOfficeExtensionDrift();
+  if (drift) {
+    failures++;
+    console.error(`FAIL  office-format-drift ${drift}`);
+  } else {
+    console.log("PASS  office-format-drift undoc supportedFormats() ⊆ supportedDocumentExtensions()");
+  }
 
   for (const { file, expect, minLength } of CASES) {
     const full = path.join(FIXTURE_DIR, file);
@@ -76,7 +101,9 @@ async function main(): Promise<void> {
     }
   }
 
-  console.log(`\n${CASES.length - failures}/${CASES.length} passed`);
+  // 케이스 수 + 업스트림 확장자 대조 1건.
+  const total = CASES.length + 1;
+  console.log(`\n${total - failures}/${total} passed`);
   if (failures > 0) {
     process.exit(1);
   }

@@ -4,6 +4,23 @@ All notable changes to the "copy-text-selected-files" extension will be document
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [1.8.0]
+
+### Added
+
+- Legacy Office files are now extracted: Word 97-2003 (`.doc`), Excel 97-2003 (`.xls`) and
+  PowerPoint 97-2003 (`.ppt`) read into the same Markdown as their modern counterparts — tables, lists,
+  headings, formula results, every worksheet, slides in order and speaker notes. Before, these were
+  skipped with a notice. Word 6.0/95 and Excel 5.0/95 files still cannot be read; they are reported as a
+  failed extraction that names the format.
+
+### Changed
+
+- Updated the document extraction engines: `@iyulab/unpdf` 0.17 → 0.55, `@iyulab/undoc` 0.9 → 0.29,
+  `@iyulab/unhwp` 0.9 → 0.24. On the documents we check, the extracted text carries the same content; Markdown differs in
+  presentation — table cells are padded less, and the Markdown-significant characters `[` and `]` in HWP/HWPX
+  text are now backslash-escaped.
+
 ## [1.7.0]
 
 ### Changed

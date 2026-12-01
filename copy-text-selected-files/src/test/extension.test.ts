@@ -101,6 +101,23 @@ suite('Extension Test Suite', () => {
 		assert.ok(text.includes('한글과컴퓨터'), text.slice(0, 300));
 	});
 
+	// 97-2003 바이너리 Office 는 확장 호스트에서도 실제로 읽혀야 한다 — 예전엔 알림과 함께 건너뛰었다.
+	// 세 형식을 한 호출에 태워 알림이 없음(= 건너뛰지 않음)도 함께 확인한다.
+	test('extracts legacy .doc / .xls / .ppt in the extension host', async () => {
+		const text = await copyAndRead(
+			vscode.Uri.file(path.join(FIXTURE_DIR, 'rich.doc')),
+			vscode.Uri.file(path.join(FIXTURE_DIR, 'rich.xls')),
+			vscode.Uri.file(path.join(FIXTURE_DIR, 'rich.ppt')),
+		);
+
+		for (const name of ['rich.doc', 'rich.xls', 'rich.ppt']) {
+			assert.ok(text.includes('### `' + name + '`'), name + ': ' + text.slice(0, 300));
+		}
+		assert.ok(text.includes('legacy doc tail marker'), 'doc body');
+		assert.ok(text.includes('legacy xls tail marker'), 'xls body');
+		assert.ok(text.includes('legacy ppt tail marker'), 'ppt body');
+	});
+
 	test('emits one file structure tree for multiple files', async () => {
 		const a = path.join(tempDir, 'a.json');
 		const nested = path.join(tempDir, 'nested');

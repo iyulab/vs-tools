@@ -151,10 +151,18 @@ suite('document classification', () => {
 	// 이 형식들은 추출기가 지원하지 않는다. 목록에 없으면 바이너리로 분류돼 아무 설명 없이
 	// 사라지므로, 사용자에게 이유를 알려주려면 지원 여부와 별개로 "문서임"을 알아야 한다.
 	test('unsupported document formats are recognised as documents we cannot read', () => {
-		for (const ext of ['.doc', '.xls', '.ppt', '.odt', '.ods', '.odp']) {
+		for (const ext of ['.odt', '.ods', '.odp']) {
 			assert.strictEqual(isUnsupportedDocumentFile('/x/file' + ext), true, ext);
 		}
-		assert.strictEqual(isUnsupportedDocumentFile('/x/file.DOC'), true, 'matching is case-insensitive');
+		assert.strictEqual(isUnsupportedDocumentFile('/x/file.ODT'), true, 'matching is case-insensitive');
+	});
+
+	// 97-2003 형식은 undoc 0.16 부터 추출된다 — 예전엔 "읽을 수 없음" 목록에 있었다.
+	test('legacy binary Office formats are extracted, not reported as unsupported', () => {
+		for (const ext of ['.doc', '.xls', '.ppt']) {
+			assert.strictEqual(isDocumentFile('/x/file' + ext), true, ext);
+			assert.strictEqual(isUnsupportedDocumentFile('/x/file' + ext), false, ext);
+		}
 	});
 
 	test('the supported and unsupported sets never overlap', () => {

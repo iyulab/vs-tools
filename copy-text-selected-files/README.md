@@ -11,7 +11,7 @@ This is useful for easy pasting into GPT and querying them.
 - **Copy Single File**: Right-click a file in the Explorer panel and choose "Copy Content of Selected Files" to copy its contents to the clipboard.
 - **Copy Multiple Files**: Select multiple files (Ctrl+click), right-click on one, and select "Copy Content of Selected Files" to copy their contents. When multiple files are selected, a file structure tree is automatically included at the top.
 - **Copy Directory Contents**: Right-click on a directory and choose "Copy Content of Selected Files" to copy the contents of all files within, including subdirectories. What gets left out is decided by your own `files.exclude` and `search.exclude` settings — see **Directory Filtering** below.
-- **Document Extraction**: PDF, Office (DOCX / XLSX / PPTX), and HWP / HWPX files are automatically extracted to Markdown and included in the copy — previously these binary documents were skipped. The extracted Markdown keeps headings, tables, and lists, so it pastes into GPT with its structure intact.
+- **Document Extraction**: PDF, Office (DOCX / XLSX / PPTX and the legacy DOC / XLS / PPT), and HWP / HWPX files are automatically extracted to Markdown and included in the copy — previously these binary documents were skipped. The extracted Markdown keeps headings, tables, and lists, so it pastes into GPT with its structure intact.
 
 ## Usage
 
@@ -145,8 +145,8 @@ The extension intelligently detects and processes text-based files:
 - **Data Formats**: JSON, YAML, TOML, INI, XML (including `.csproj`, `.props`, `.targets`, `.resx`), GraphQL, Protobuf
 - **Documentation**: Markdown, Plain Text
 - **Scripts**: Shell scripts, PowerShell, Batch, SQL, Dockerfile, Makefile, Terraform
-- **Documents (extracted to Markdown)**: PDF, Word (DOCX), Excel (XLSX), PowerPoint (PPTX), HWP, HWPX
-- **Not extractable**: the legacy binary Office formats (`.doc`, `.xls`, `.ppt`) and OpenDocument (`.odt`, `.ods`, `.odp`). These are reported rather than silently skipped — save them as one of the formats above to include them
+- **Documents (extracted to Markdown)**: PDF, Word (DOCX, DOC), Excel (XLSX, XLS), PowerPoint (PPTX, PPT), HWP, HWPX
+- **Not extractable**: OpenDocument (`.odt`, `.ods`, `.odp`) and the pre-1997 Word 6.0/95 and Excel 5.0/95 layouts (they also use `.doc` / `.xls`, and are reported as a failure naming the format). These are reported rather than silently skipped — save them as one of the formats above to include them
 - **Binary Detection**: Automatically skips other binary files using smart content analysis
 
 ## Requirements

@@ -37,15 +37,20 @@ const EXTENSION_LOADERS: Record<string, ModuleLoader> = {
   ".docx": loadOffice,
   ".xlsx": loadOffice,
   ".pptx": loadOffice,
+  // 97-2003 바이너리 Office. @iyulab/undoc 0.16 부터 같은 모델로 읽는다.
+  // 목록이 업스트림과 어긋나지 않는지는 `npm run verify-extract` 가 supportedFormats() 로 대조한다.
+  ".doc": loadOffice,
+  ".xls": loadOffice,
+  ".ppt": loadOffice,
   ".hwp": loadHwp,
   ".hwpx": loadHwp,
 };
 
 // 문서로 보이지만 추출기가 지원하지 않는 형식. 이들은 바이너리로 분류돼 조용히 빠지므로,
 // 사용자는 "왜 이 파일만 안 왔지"를 알 수 없다 — 침묵 대신 이유를 알려주기 위한 목록이다.
-// (레거시 바이너리 Office 와 OpenDocument. @iyulab/undoc 은 OOXML 만 지원한다.)
+// (OpenDocument. Word 6.0/95·Excel 5.0/95 는 확장자가 .doc/.xls 라 여기 두지 못한다 — 파싱 시
+// UnsupportedFormat 으로 실패하고 그 사유가 실패 알림에 실린다.)
 const UNSUPPORTED_DOCUMENT_EXTENSIONS = new Set([
-  ".doc", ".xls", ".ppt",
   ".odt", ".ods", ".odp",
 ]);
 
