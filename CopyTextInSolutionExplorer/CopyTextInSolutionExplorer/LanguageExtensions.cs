@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 
-namespace CopyTextInSolutionExeplorer
+namespace CopyTextInSolutionExplorer
 {
     public static class LanguageExtensions
     {

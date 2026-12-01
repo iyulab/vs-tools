@@ -18,7 +18,7 @@
     <ProjectGuid>{1ECC91B6-1180-4720-988A-1BB00DA69CD0}</ProjectGuid>
     <OutputType>Library</OutputType>
     <AppDesignerFolder>Properties</AppDesignerFolder>
-    <RootNamespace>CopyTextInSolutionExeplorer</RootNamespace>
+    <RootNamespace>CopyTextInSolutionExplorer</RootNamespace>
     <AssemblyName>CopyTextInSolutionExplorer</AssemblyName>
     <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
     <GeneratePkgDefFile>true</GeneratePkgDefFile>

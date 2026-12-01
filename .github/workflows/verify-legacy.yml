@@ -11,12 +11,12 @@ on:
     branches: [main]
     paths:
       - 'CopyFolderTree/**'
-      - 'CopyTextInSolutionExeplorer/**'
+      - 'CopyTextInSolutionExplorer/**'
       - '.github/workflows/verify-legacy.yml'
   pull_request:
     paths:
       - 'CopyFolderTree/**'
-      - 'CopyTextInSolutionExeplorer/**'
+      - 'CopyTextInSolutionExplorer/**'
       - '.github/workflows/verify-legacy.yml'
   workflow_dispatch:
 
@@ -39,7 +39,7 @@ jobs:
           - name: CopyFolderTree
             solution: CopyFolderTree/CopyFolderTree.sln
           - name: CopyTextInSolutionExplorer
-            solution: CopyTextInSolutionExeplorer/CopyTextInSolutionExplorer.sln
+            solution: CopyTextInSolutionExplorer/CopyTextInSolutionExplorer.sln
     steps:
       - uses: actions/checkout@v7
 
